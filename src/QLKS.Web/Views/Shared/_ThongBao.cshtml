@@ -1,0 +1,17 @@
+@*
+    MH15 - Hộp thông báo (bản tối thiểu). Phụ trách nâng cấp: Trần Đăng Quân.
+    Cách dùng trong controller sau khi gọi BUS:
+        TempData["ThongBao"] = kq.ThongBao;
+        TempData["LoaiThongBao"] = kq.ThanhCong ? "thanhcong" : "loi";
+    Màu luôn đi kèm chữ (quy ước 3.4.3): xanh lá = thành công, đỏ = lỗi.
+*@
+@if (TempData["ThongBao"] is string tb && !string.IsNullOrWhiteSpace(tb))
+{
+    var loai = TempData["LoaiThongBao"] as string;
+    var lop = loai == "thanhcong" ? "alert-success" : loai == "loi" ? "alert-danger" : "alert-info";
+    var nhan = loai == "thanhcong" ? "Thành công:" : loai == "loi" ? "Lỗi:" : "Thông báo:";
+    <div class="alert @lop alert-dismissible fade show" role="alert">
+        <strong>@nhan</strong> @tb
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+}

@@ -1,0 +1,27 @@
+@{
+    ViewData["Title"] = "Đăng nhập";
+    var truongLoi = ViewBag.TruongLoi as string;
+}
+<div class="khung-dang-nhap">
+    <h1 class="tieu-de">Đăng nhập</h1>
+    <p class="dong-phu">Nhập thông tin tài khoản để tiếp tục.</p>
+
+    @if (ViewBag.Loi is string loi)
+    {
+        <div class="alert alert-danger" role="alert"><strong>Lỗi:</strong> @loi</div>
+    }
+    <form asp-controller="DangNhap" asp-action="Index" method="post" novalidate>
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+        <div class="mb-3">
+            <label for="tenDangNhap" class="form-label fw-semibold">Tên đăng nhập <span class="bat-buoc">(*)</span></label>
+            <input id="tenDangNhap" name="tenDangNhap" class="form-control @(truongLoi == "TenDangNhap" ? "is-invalid" : "")"
+                   value="@ViewBag.TenDangNhap" maxlength="50" autocomplete="username" autofocus required />
+        </div>
+        <div class="mb-4">
+            <label for="matKhau" class="form-label fw-semibold">Mật khẩu <span class="bat-buoc">(*)</span></label>
+            <input id="matKhau" name="matKhau" type="password" class="form-control @(truongLoi == "MatKhau" ? "is-invalid" : "")"
+                   autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-chinh">Đăng nhập</button>
+    </form>
+</div>

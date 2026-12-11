@@ -1,0 +1,20 @@
+@model ManHinh
+@{
+    ViewData["Title"] = $"{Model.Ma} – {Model.Ten}";
+}
+<h1 class="tieu-de">@Model.Ten</h1>
+<p class="dong-phu">@Model.Ma · mức ưu tiên @Model.MucUuTien</p>
+
+<div class="card khung-cho">
+    <div class="card-body">
+        <p class="mb-2"><strong>Màn hình đang được xây dựng.</strong> Người phụ trách: <strong>@Model.NguoiPhuTrach</strong>.</p>
+        <p class="mb-1">Các phương thức BUS cần gọi (mục 3.3.3 báo cáo):</p>
+        <ul class="mb-3">
+            @foreach (var pt in Model.PhuongThucBUS)
+            {
+                <li><code>@pt</code></li>
+            }
+        </ul>
+        <p class="mb-0 text-secondary">Bố cục, đối tượng và biến cố: xem mục 3.4.3 (@Model.Ma) trong báo cáo Stage 2.</p>
+    </div>
+</div>

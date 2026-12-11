@@ -1,0 +1,47 @@
+@{
+    var phien = User.LayPhien();
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] – Quản lý khách sạn</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @if (phien.DaDangNhap())
+    {
+        <nav class="navbar navbar-expand-lg navbar-dark thanh-menu">
+            <div class="container-fluid">
+                <a class="navbar-brand fw-semibold" asp-controller="Home" asp-action="Index">Quản lý khách sạn</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuChinh"
+                        aria-controls="menuChinh" aria-expanded="false" aria-label="Mở menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="menuChinh">
+                    @await Component.InvokeAsync("Menu")
+                    <form asp-controller="DangNhap" asp-action="DangXuat" method="post" class="d-flex">
+                        <button type="submit" class="btn btn-sm btn-outline-light">Đăng xuất</button>
+                    </form>
+                </div>
+            </div>
+        </nav>
+    }
+    <main class="container py-4">
+        <partial name="_ThongBao" />
+        @RenderBody()
+    </main>
+    @if (phien.DaDangNhap())
+    {
+        <footer class="thanh-trang-thai">
+            <div class="container">@phien.HoTen &nbsp;|&nbsp; @phien.TenVaiTro &nbsp;|&nbsp; @DateTime.Today.ToString("dd/MM/yyyy")</div>
+        </footer>
+    }
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

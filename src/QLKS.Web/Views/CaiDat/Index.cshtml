@@ -1,0 +1,37 @@
+@{
+    ViewData["Title"] = "Cài đặt lần đầu";
+    var truongLoi = ViewBag.TruongLoi as string;
+}
+<div class="khung-dang-nhap rong">
+    <h1 class="tieu-de">Cài đặt lần đầu</h1>
+    <p class="dong-phu">Cơ sở dữ liệu chưa có tài khoản. Tạo tài khoản Quản lý đầu tiên để bắt đầu sử dụng.</p>
+
+    @if (ViewBag.Loi is string loi)
+    {
+        <div class="alert alert-danger" role="alert"><strong>Lỗi:</strong> @loi</div>
+    }
+    <form asp-controller="CaiDat" asp-action="Index" method="post" novalidate>
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label for="tenDangNhap" class="form-label fw-semibold">Tên đăng nhập <span class="bat-buoc">(*)</span></label>
+                <input id="tenDangNhap" name="tenDangNhap" class="form-control @(truongLoi == "TenDangNhap" ? "is-invalid" : "")"
+                       value="@ViewBag.TenDangNhap" maxlength="50" autofocus />
+            </div>
+            <div class="col-md-6">
+                <label for="hoTen" class="form-label fw-semibold">Họ tên <span class="bat-buoc">(*)</span></label>
+                <input id="hoTen" name="hoTen" class="form-control @(truongLoi == "HoTen" ? "is-invalid" : "")"
+                       value="@ViewBag.HoTen" maxlength="100" />
+            </div>
+            <div class="col-md-6">
+                <label for="matKhau" class="form-label fw-semibold">Mật khẩu <span class="bat-buoc">(*)</span></label>
+                <input id="matKhau" name="matKhau" type="password" class="form-control @(truongLoi == "MatKhau" ? "is-invalid" : "")" />
+            </div>
+            <div class="col-md-6">
+                <label for="xacNhanMatKhau" class="form-label fw-semibold">Xác nhận mật khẩu <span class="bat-buoc">(*)</span></label>
+                <input id="xacNhanMatKhau" name="xacNhanMatKhau" type="password"
+                       class="form-control @(truongLoi == "XacNhanMatKhau" ? "is-invalid" : "")" />
+            </div>
+        </div>
+        <button type="submit" class="btn btn-chinh">Tạo tài khoản Quản lý</button>
+    </form>
+</div>

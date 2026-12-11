@@ -1,0 +1,25 @@
+@model PhienLamViec
+@{
+    ViewData["Title"] = "Màn hình chính";
+    var quyen = (List<string>)ViewBag.Quyen;
+    // Lối tắt nghiệp vụ theo Bảng 3.58: chỉ hiện khi có quyền
+    var loiTat = new[]
+    {
+        ("UC03", "Tra cứu phòng", "/Phong/TraCuu"),
+        ("UC02", "Lập phiếu thuê", "/PhieuThue/Lap"),
+        ("UC10.1", "Danh sách phiếu", "/PhieuThue/DanhSach"),
+        ("UC04", "Thanh toán", "/HoaDon/Lap"),
+    };
+    bool dauTien = true;
+}
+<h1 class="tieu-de">Màn hình chính</h1>
+<p class="dong-phu">Xin chào @Model.HoTen. Chọn chức năng trên menu hoặc dùng lối tắt dưới đây.</p>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    @foreach (var (ma, ten, url) in loiTat)
+    {
+        if (!quyen.Contains(ma)) { continue; }
+        <a class="btn @(dauTien ? "btn-chinh" : "btn-phu")" href="@url">@ten</a>
+        dauTien = false;
+    }
+</div>

@@ -1,0 +1,56 @@
+// Kiểm thử không cần CSDL cho TinhTienBUS và MatKhauHelper.
+// Chạy: dotnet run --project tests/QLKS.KiemThu
+using QLKS.BUS;
+using QLKS.BUS.TienIch;
+using QLKS.DTO;
+
+var thamSo = new Dictionary<string, decimal>
+{
+    ["TyLePhuThu"] = 0.25m, ["SoKhachBatDauPhuThu"] = 3m, ["HeSoKhachNuocNgoai"] = 1.5m,
+};
+var tinhTien = new TinhTienBUS(ten => thamSo[ten]);
+int dat = 0, truot = 0;
+
+void KiemTra(string ten, object thucTe, object mongDoi)
+{
+    bool ok = Equals(thucTe, mongDoi);
+    Console.WriteLine($"{(ok ? "ĐẠT " : "TRƯỢT")} | {ten} | thực tế = {thucTe}, mong đợi = {mongDoi}");
+    if (ok) dat++; else truot++;
+}
+
+// TT01: ví dụ trong báo cáo (Bảng 3.49): 150.000 × 2 × 1,25 × 1,5 = 562.500
+var ct101 = new CTHoaDonDTO { DonGia = 150000m, SoNgayThue = 2, SoKhach = 3, CoKhachNuocNgoai = true };
+KiemTra("TT01 Phòng A, 2 ngày, 3 khách, có khách nước ngoài", tinhTien.TinhThanhTien(ct101), 562500m);
+KiemTra("TT01 tỷ lệ phụ thu đã chốt", ct101.TyLePhuThu, 0.25m);
+KiemTra("TT01 hệ số đã chốt", ct101.HeSoKhachNuocNgoai, 1.5m);
+
+// TT02: 2 khách nội địa -> không phụ thu, hệ số 1
+var ct203 = new CTHoaDonDTO { DonGia = 170000m, SoNgayThue = 1, SoKhach = 2, CoKhachNuocNgoai = false };
+KiemTra("TT02 Phòng B, 1 ngày, 2 khách nội địa", tinhTien.TinhThanhTien(ct203), 170000m);
+
+// TT03: trị giá hóa đơn 2 phòng = 732.500 (MH08)
+KiemTra("TT03 Trị giá hóa đơn hai phòng", tinhTien.TinhTriGia(new List<CTHoaDonDTO> { ct101, ct203 }), 732500m);
+
+// TT04: số ngày thuê tối thiểu 1 (XN01)
+KiemTra("TT04 Trả phòng trong ngày", tinhTien.TinhSoNgayThue(new DateTime(2026, 12, 12, 8, 0, 0), new DateTime(2026, 12, 12, 20, 0, 0)), 1);
+KiemTra("TT05 Từ 12/12 đến 15/12", tinhTien.TinhSoNgayThue(new DateTime(2026, 12, 12), new DateTime(2026, 12, 15)), 3);
+
+// TT06: làm tròn nửa đồng ra xa 0 (không làm tròn về số chẵn)
+thamSo["TyLePhuThu"] = 0.0003m;
+var ctLe = new CTHoaDonDTO { DonGia = 5000m, SoNgayThue = 1, SoKhach = 3, CoKhachNuocNgoai = false }; // 5000 × 1,0003 = 5001,5
+KiemTra("TT06 5.001,5 làm tròn thành 5.002", tinhTien.TinhThanhTien(ctLe), 5002m);
+
+// MK01-MK02: băm mật khẩu
+var muoi = MatKhauHelper.TaoMuoi();
+var hash = MatKhauHelper.Bam("matkhau123", muoi);
+KiemTra("MK01 Độ dài muối/băm", (muoi.Length, hash.Length), (16, 32));
+KiemTra("MK02 Đúng mật khẩu", MatKhauHelper.KiemTra("matkhau123", muoi, hash), true);
+KiemTra("MK03 Sai mật khẩu", MatKhauHelper.KiemTra("matkhau124", muoi, hash), false);
+
+// MK04: tài khoản demo le_tan / letan123 trong database/03_demo_data.sql
+var muoiDemo = Enumerable.Range(1, 16).Select(i => (byte)i).ToArray();
+KiemTra("MK04 Băm của tài khoản demo le_tan", Convert.ToHexString(MatKhauHelper.Bam("letan123", muoiDemo)),
+    "48B91A946F71AAD89136C049BC3ADAAF6C0B840F2C2CDDD2C4A510211ED2F990");
+
+Console.WriteLine($"\nTổng: {dat} đạt, {truot} trượt.");
+return truot == 0 ? 0 : 1;
