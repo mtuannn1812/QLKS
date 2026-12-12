@@ -78,8 +78,12 @@ else if (Model.KetQua.Count > 0)
             <tbody>
             @foreach (var phieu in Model.KetQua)
             {
+                var duongDanPhieu = new Dictionary<string, string>(boLoc)
+                {
+                    ["id"] = phieu.MaPhieuThue.ToString(CultureInfo.InvariantCulture)
+                };
                 <tr class="@(p?.MaPhieuThue == phieu.MaPhieuThue ? "table-primary" : null)">
-                    <td><a asp-action="DanhSach" asp-route-id="@phieu.MaPhieuThue" asp-all-route-data="boLoc" asp-fragment="chi-tiet">@phieu.SoPhieu</a></td>
+                    <td><a asp-action="DanhSach" asp-all-route-data="duongDanPhieu" asp-fragment="chi-tiet">@phieu.SoPhieu</a></td>
                     <td>@phieu.TenPhong</td>
                     <td>@phieu.NgayBatDauThue.ToString("dd/MM/yyyy")</td>
                     <td>@phieu.TenNguoiLap</td>
