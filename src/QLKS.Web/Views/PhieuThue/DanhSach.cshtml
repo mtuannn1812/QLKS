@@ -19,7 +19,7 @@
 <h1 class="tieu-de">Danh sách phiếu thuê</h1>
 <p class="dong-phu">Lọc phiếu và chọn số phiếu để xem khách lưu trú, lịch sử và thao tác.</p>
 <div asp-validation-summary="All" class="text-danger" role="alert"></div>
-<form asp-action="DanhSach" method="get" class="border bg-white p-3 mb-4 row g-3 mx-0">
+<form asp-action="DanhSach" method="get" data-kiem-tra-nhap class="border bg-white p-3 mb-4 row g-3 mx-0">
     <input type="hidden" name="tim" value="true" />
     <div class="col-sm-6 col-lg-3">
         <label class="form-label" for="SoPhieu">Số phiếu</label>
@@ -183,5 +183,6 @@ else if (Model.KetQua.Count > 0)
 }
 
 @section Scripts {
+    <script src="~/js/lich-phieu-thue.js" asp-append-version="true"></script>
     <script src="~/js/phieu-thue.js" asp-append-version="true"></script>
 }

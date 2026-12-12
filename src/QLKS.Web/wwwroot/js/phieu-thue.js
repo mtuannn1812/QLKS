@@ -5,6 +5,16 @@
     hopLoi.style.zIndex = "1080";
     hopLoi.setAttribute("role", "status");
     hopLoi.hidden = true;
+
+    const khung = document.createElement("div");
+    khung.className = "d-flex align-items-start gap-2";
+    const bieuTuong = document.createElement("span");
+    bieuTuong.className = "badge rounded-pill bg-danger text-white flex-shrink-0";
+    bieuTuong.setAttribute("aria-hidden", "true");
+    bieuTuong.textContent = "!";
+    const noiDungLoi = document.createElement("span");
+    khung.append(bieuTuong, noiDungLoi);
+    hopLoi.append(khung);
     document.body.append(hopLoi);
 
     let oDangBao = null;
@@ -12,6 +22,7 @@
     function anLoi(oNhap) {
         if (oNhap !== oDangBao) return;
         hopLoi.hidden = true;
+        oDangBao.removeAttribute("aria-errormessage");
         oDangBao = null;
     }
 
@@ -36,25 +47,63 @@
     }
 
     function hienLoi(oNhap, thongBao) {
+        if (oDangBao && oDangBao !== oNhap) anLoi(oDangBao);
         oDangBao = oNhap;
+        if (!oNhap.validity.valid) {
+            oNhap.setAttribute("aria-invalid", "true");
+            oNhap.setAttribute("aria-errormessage", hopLoi.id);
+        }
         hopLoi.hidden = false;
-        hopLoi.textContent = thongBao;
+        noiDungLoi.textContent = thongBao;
         datViTriLoi();
     }
 
     window.addEventListener("resize", datViTriLoi);
     window.addEventListener("scroll", datViTriLoi, true);
 
+    for (const bieuMau of document.querySelectorAll("[data-kiem-tra-nhap]")) {
+        // Hủy thông báo của trình duyệt và chỉ báo ở trường đầu tiên cần sửa.
+        bieuMau.addEventListener("invalid", event => {
+            const oNhap = event.target;
+            if (!oNhap.validity) return;
+            event.preventDefault();
+            const dauTien = Array.from(bieuMau.elements).find(o => o.willValidate && !o.validity.valid);
+            if (dauTien !== oNhap) return;
+            const thongBao = oNhap.validity.valueMissing
+                ? oNhap.dataset.batBuoc || "Vui lòng điền thông tin bắt buộc."
+                : oNhap.dataset.loiDinhDang || "Giá trị chưa đúng định dạng. Vui lòng kiểm tra lại.";
+            oNhap.focus();
+            hienLoi(oNhap, thongBao);
+        }, true);
+        const daThayDoi = event => {
+            const oNhap = event.target;
+            if (oNhap.validity?.valid) {
+                oNhap.removeAttribute("aria-invalid");
+                anLoi(oNhap);
+            }
+        };
+        bieuMau.addEventListener("input", daThayDoi);
+        bieuMau.addEventListener("change", daThayDoi);
+        bieuMau.addEventListener("focusout", event => anLoi(event.target));
+        bieuMau.addEventListener("keydown", event => {
+            if (event.key !== "Escape" || oDangBao !== event.target) return;
+            event.preventDefault();
+            anLoi(event.target);
+        });
+    }
+
     function ganKiemTra(oNhap, thongBao, kyTuSai, kiemTraGiaTri) {
+        oNhap.dataset.loiDinhDang = thongBao;
+
         function kiemTra(hienThongBao) {
-            const sai = kyTuSai?.test(oNhap.value) || kiemTraGiaTri?.(oNhap.value);
+            const sai = kyTuSai.test(oNhap.value) || kiemTraGiaTri?.(oNhap.value);
             oNhap.setCustomValidity(sai ? thongBao : "");
             if (hienThongBao && sai) hienLoi(oNhap, thongBao);
             else anLoi(oNhap);
         }
 
         function chanNhap(event, noiDung) {
-            if (!noiDung || !kyTuSai?.test(noiDung)) return;
+            if (!noiDung || !kyTuSai.test(noiDung)) return;
             event.preventDefault();
             hienLoi(oNhap, thongBao);
         }
@@ -66,18 +115,6 @@
             chanNhap(event, event.clipboardData?.getData("text"));
         });
         oNhap.addEventListener("input", () => kiemTra(true));
-        oNhap.addEventListener("blur", () => anLoi(oNhap));
-        oNhap.addEventListener("keydown", event => {
-            if (event.key !== "Escape" || oDangBao !== oNhap) return;
-            event.preventDefault();
-            anLoi(oNhap);
-        });
-        oNhap.addEventListener("invalid", event => {
-            event.preventDefault();
-            if (oNhap.form?.querySelector(":invalid") !== oNhap) return;
-            oNhap.focus();
-            hienLoi(oNhap, oNhap.validity.valueMissing ? "Vui lòng nhập thông tin này." : thongBao);
-        });
         kiemTra(false);
     }
 
@@ -98,29 +135,8 @@
             giaTri => !/^(?:[Pp](?:[Tt][0-9]*)?|[0-9]*)$/.test(giaTri));
     }
 
-    for (const nhom of document.querySelectorAll("[data-nhap-ngay]")) {
-        const vanBan = nhom.querySelector("[data-ngay-van-ban]");
-        ganKiemTra(vanBan, "Nhập ngày hợp lệ theo định dạng dd/MM/yyyy.", /[^0-9\/]/, ngayKhongTonTai);
-        const lich = nhom.querySelector("[data-lich-ngay]");
-        const moLich = nhom.querySelector("[data-mo-lich]");
-        if (typeof lich.showPicker !== "function") continue;
-
-        moLich.classList.remove("d-none");
-        moLich.addEventListener("click", () => {
-            const phan = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(vanBan.value.trim());
-            lich.value = phan ? `${phan[3]}-${phan[2]}-${phan[1]}` : "";
-            try {
-                lich.showPicker();
-            } catch {
-                vanBan.focus();
-            }
-        });
-        lich.addEventListener("change", () => {
-            if (!lich.value) return;
-            const [nam, thang, ngay] = lich.value.split("-");
-            vanBan.value = `${ngay}/${thang}/${nam}`;
-            vanBan.dispatchEvent(new Event("input", { bubbles: true }));
-        });
+    for (const oNgay of document.querySelectorAll("[data-ngay-van-ban]")) {
+        ganKiemTra(oNgay, "Nhập ngày hợp lệ theo định dạng dd/MM/yyyy.", /[^0-9\/]/, ngayKhongTonTai);
     }
 
     const form = document.querySelector("[data-form-khach]");
@@ -144,7 +160,7 @@
             }
             const cmnd = dong.querySelector("[data-truong='CMND']");
             if (!daGanLocCmnd.has(cmnd)) {
-                ganKiemTra(cmnd, "CMND chỉ được nhập từ 1 đến 20 chữ số (0–9).", /[^0-9]/);
+                ganKiemTra(cmnd, "CMND chỉ nhận từ 1 đến 20 chữ số.", /[^0-9]/);
                 daGanLocCmnd.add(cmnd);
             }
             dong.querySelector("[data-bo-khach]").disabled = danhSach.rows.length <= 1;
@@ -160,7 +176,7 @@
         capNhatDanhSach();
         danhSach.rows[danhSach.rows.length - 1].querySelector("[data-truong='TenKhach']").focus();
     });
-    danhSach.addEventListener("click", (event) => {
+    danhSach.addEventListener("click", event => {
         const nut = event.target.closest("[data-bo-khach]");
         if (!nut || danhSach.rows.length <= 1) return;
         nut.closest("tr").remove();
@@ -169,7 +185,7 @@
         them.focus();
     });
     form.addEventListener("input", () => { coThayDoi = true; });
-    form.addEventListener("submit", (event) => {
+    form.addEventListener("submit", event => {
         if (dangLuu) {
             event.preventDefault();
             return;
@@ -177,13 +193,22 @@
         dangLuu = true;
         form.querySelector("[data-luu-phieu]").disabled = true;
     });
-    form.querySelector("[data-dong-phieu]").addEventListener("click", (event) => {
-        if (coThayDoi && !window.confirm("Đóng màn hình và bỏ các thay đổi chưa lưu?")) event.preventDefault();
+
+    const dong = form.querySelector("[data-dong-phieu]");
+    const xacNhanDong = document.getElementById("xac-nhan-dong-phieu");
+    dong.addEventListener("click", event => {
+        if (!coThayDoi) return;
+        event.preventDefault();
+        xacNhanDong.returnValue = "";
+        xacNhanDong.showModal();
     });
-    form.addEventListener("keydown", (event) => {
+    xacNhanDong.addEventListener("close", () => {
+        if (xacNhanDong.returnValue === "dong") window.location.assign(dong.href);
+    });
+    form.addEventListener("keydown", event => {
         if (event.key === "Escape" && !event.defaultPrevented && event.target.tagName !== "SELECT") {
             event.preventDefault();
-            form.querySelector("[data-dong-phieu]").click();
+            dong.click();
         }
     });
     capNhatDanhSach();

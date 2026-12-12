@@ -16,16 +16,16 @@
     }
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
 
-    <form asp-action="@action" asp-route-id="@Model.Phieu.MaPhieuThue" method="post" id="xac-nhan-phieu">
+    <form asp-action="@action" asp-route-id="@Model.Phieu.MaPhieuThue" method="post" id="xac-nhan-phieu" data-kiem-tra-nhap>
         <input type="hidden" name="phienBan" value="@Model.PhienBan" />
         <div class="mb-3">
             <label asp-for="LyDo" class="form-label">Lý do <span class="bat-buoc">(*)</span></label>
-            <textarea asp-for="LyDo" rows="3" maxlength="200" class="form-control" required></textarea>
+            <textarea asp-for="LyDo" rows="3" maxlength="200" class="form-control" data-bat-buoc="Vui lòng nhập lý do." required></textarea>
         </div>
         @if (!Model.KhoiPhuc)
         {
             <div class="form-check mb-3">
-                <input asp-for="XacNhan" class="form-check-input" required />
+                <input asp-for="XacNhan" class="form-check-input" data-bat-buoc="Vui lòng xác nhận phiếu lập sai và chưa có khoản lưu trú cần thu." required />
                 <label asp-for="XacNhan" class="form-check-label">Phiếu lập sai, chưa có khoản lưu trú cần thu.</label>
             </div>
         }
@@ -37,6 +37,7 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/phieu-thue.js" asp-append-version="true"></script>
     <script>
         (() => {
             const form = document.getElementById("xac-nhan-phieu");
@@ -48,7 +49,7 @@
             form.addEventListener("input", capNhat);
             form.addEventListener("submit", () => { luu.disabled = true; });
             form.addEventListener("keydown", (event) => {
-                if (event.key === "Escape") {
+                if (event.key === "Escape" && !event.defaultPrevented) {
                     event.preventDefault();
                     dong.click();
                 }

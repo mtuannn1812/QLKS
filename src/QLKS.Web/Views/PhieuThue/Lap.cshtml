@@ -15,7 +15,7 @@
 <div asp-validation-summary="All" class="text-danger" role="alert"></div>
 
 <form asp-action="@action" asp-route-id="@(Model.CapNhat ? p.MaPhieuThue : (int?)null)" method="post"
-      data-form-khach data-gioi-han="@Model.GioiHan?.ToString(CultureInfo.InvariantCulture)">
+      data-kiem-tra-nhap data-form-khach data-gioi-han="@Model.GioiHan?.ToString(CultureInfo.InvariantCulture)">
     @if (Model.CapNhat)
     {
         <input type="hidden" name="phienBan" value="@Model.PhienBan" />
@@ -40,7 +40,7 @@
             </div>
             <div class="col-md-4">
                 <label asp-for="Phieu.MaPhong" class="form-label">Phòng <span class="bat-buoc">(*)</span></label>
-                <select asp-for="Phieu.MaPhong" class="form-select" required>
+                <select asp-for="Phieu.MaPhong" class="form-select" data-bat-buoc="Vui lòng chọn phòng." required>
                     <option value="">Chọn phòng trống</option>
                     @foreach (var phong in Model.PhongTrong)
                     {
@@ -92,9 +92,9 @@
                 Model.KhachGoc.TryGetValue(k.STT, out var goc);
                 <tr>
                     <td class="cot-stt"><span data-stt>@(i + 1)</span><input asp-for="Phieu.DanhSachKhach[i].STT" type="hidden" data-truong="STT" /></td>
-                    <td><input asp-for="Phieu.DanhSachKhach[i].TenKhach" data-truong="TenKhach" maxlength="100" class="form-control" aria-label="Họ và tên" required /></td>
+                    <td><input asp-for="Phieu.DanhSachKhach[i].TenKhach" data-truong="TenKhach" maxlength="100" class="form-control" aria-label="Họ và tên" data-bat-buoc="Vui lòng nhập họ và tên khách." required /></td>
                     <td>
-                        <select asp-for="Phieu.DanhSachKhach[i].MaLoaiKhach" data-truong="MaLoaiKhach" class="form-select" aria-label="Loại khách" required>
+                        <select asp-for="Phieu.DanhSachKhach[i].MaLoaiKhach" data-truong="MaLoaiKhach" class="form-select" aria-label="Loại khách" data-bat-buoc="Vui lòng chọn loại khách." required>
                             <option value="">Chọn loại</option>
                             @foreach (var loai in Model.LoaiKhach)
                             {
@@ -107,8 +107,8 @@
                         </select>
                     </td>
                     <td><input asp-for="Phieu.DanhSachKhach[i].CMND" data-truong="CMND" maxlength="20" inputmode="numeric" pattern="[0-9]{1,20}" class="form-control"
-                        aria-label="CMND" required /></td>
-                    <td><input asp-for="Phieu.DanhSachKhach[i].DiaChi" data-truong="DiaChi" maxlength="255" class="form-control" aria-label="Địa chỉ" required /></td>
+                        aria-label="CMND" data-bat-buoc="Vui lòng nhập số CMND." required /></td>
+                    <td><input asp-for="Phieu.DanhSachKhach[i].DiaChi" data-truong="DiaChi" maxlength="255" class="form-control" aria-label="Địa chỉ" data-bat-buoc="Vui lòng nhập địa chỉ." required /></td>
                     <td><button type="button" class="btn btn-phu btn-sm" data-bo-khach>Bỏ khách</button></td>
                 </tr>
             }
@@ -123,12 +123,23 @@
     </div>
 </form>
 
+<dialog id="xac-nhan-dong-phieu" class="border rounded-3 shadow bg-white p-4" aria-labelledby="tieu-de-xac-nhan-dong">
+    <form method="dialog">
+        <h2 id="tieu-de-xac-nhan-dong" class="h5 mb-2">Đóng phiếu thuê?</h2>
+        <p>Các thay đổi chưa lưu sẽ bị bỏ.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-chinh" value="dong">Đóng phiếu</button>
+            <button type="submit" class="btn btn-phu" value="tiep-tuc" autofocus>Tiếp tục nhập</button>
+        </div>
+    </form>
+</dialog>
+
 <template id="mau-khach">
     <tr>
         <td class="cot-stt"><span data-stt></span><input type="hidden" value="0" data-truong="STT" /></td>
-        <td><input data-truong="TenKhach" maxlength="100" class="form-control" aria-label="Họ và tên" required /></td>
+        <td><input data-truong="TenKhach" maxlength="100" class="form-control" aria-label="Họ và tên" data-bat-buoc="Vui lòng nhập họ và tên khách." required /></td>
         <td>
-            <select data-truong="MaLoaiKhach" class="form-select" aria-label="Loại khách" required>
+            <select data-truong="MaLoaiKhach" class="form-select" aria-label="Loại khách" data-bat-buoc="Vui lòng chọn loại khách." required>
                 <option value="">Chọn loại</option>
                 @foreach (var loai in Model.LoaiKhach)
                 {
@@ -137,12 +148,13 @@
             </select>
         </td>
         <td><input data-truong="CMND" maxlength="20" inputmode="numeric" pattern="[0-9]{1,20}" class="form-control"
-                        aria-label="CMND" required /></td>
-        <td><input data-truong="DiaChi" maxlength="255" class="form-control" aria-label="Địa chỉ" required /></td>
+                        aria-label="CMND" data-bat-buoc="Vui lòng nhập số CMND." required /></td>
+        <td><input data-truong="DiaChi" maxlength="255" class="form-control" aria-label="Địa chỉ" data-bat-buoc="Vui lòng nhập địa chỉ." required /></td>
         <td><button type="button" class="btn btn-phu btn-sm" data-bo-khach>Bỏ khách</button></td>
     </tr>
 </template>
 
 @section Scripts {
+    <script src="~/js/lich-phieu-thue.js" asp-append-version="true"></script>
     <script src="~/js/phieu-thue.js" asp-append-version="true"></script>
 }

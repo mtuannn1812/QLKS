@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Data.Common;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using QLKS.BUS;
 using QLKS.DTO;
 using QLKS.Web.HaTang;
@@ -12,6 +13,31 @@ namespace QLKS.Web.Controllers;
 public class PhieuThueController : Controller
 {
     private PhieuThueBUS TaoBUS() => new(User.LayPhien());
+
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        // Các lỗi định dạng do MVC tạo trước khi vào action dùng cùng ngôn ngữ với form.
+        foreach (var (truong, trangThai) in ModelState)
+        {
+            if (trangThai is null || trangThai.Errors.Count == 0) continue;
+            var ten = truong.Split('.').Last().ToLowerInvariant();
+            var thongBao = ten switch
+            {
+                "maphong" => "Vui lòng chọn phòng hợp lệ.",
+                "maloaikhach" => "Vui lòng chọn loại khách hợp lệ.",
+                "tenkhach" => "Vui lòng nhập họ và tên khách.",
+                "cmnd" => "Vui lòng nhập số CMND.",
+                "diachi" => "Vui lòng nhập địa chỉ.",
+                "trangthai" => "Vui lòng chọn trạng thái phiếu hợp lệ.",
+                "xacnhan" => "Vui lòng kiểm tra lựa chọn xác nhận.",
+                _ => "Dữ liệu nhập chưa hợp lệ. Vui lòng kiểm tra lại."
+            };
+            trangThai.Errors.Clear();
+            trangThai.Errors.Add(thongBao);
+        }
+
+        base.OnActionExecuting(context);
+    }
 
     [HttpGet, CanQuyen("UC02")]
     public IActionResult Lap(int? maPhong)
@@ -159,7 +185,7 @@ public class PhieuThueController : Controller
     {
         var bus = TaoBUS();
         var pb = GiaiMa(phienBan) ?? Array.Empty<byte>();
-        var kq = khoiPhuc
+        var kq = !ModelState.IsValid ? KetQua.Loi("Dữ liệu xác nhận chưa hợp lệ.") : khoiPhuc
             ? bus.KhoiPhucPhieu(id, lyDo ?? "", pb)
             : bus.HuyPhieu(id, lyDo ?? "", pb, xacNhan);
         if (kq.ThanhCong)
@@ -170,7 +196,7 @@ public class PhieuThueController : Controller
 
         var p = bus.LayPhieuXacNhan(id, khoiPhuc);
         if (p is null || p.TrangThai != (khoiPhuc ? 3 : 1)) return PhieuKhongConPhuHop(id);
-        ThemLoi(kq);
+        if (ModelState.IsValid) ThemLoi(kq);
         return View(nameof(XacNhan), new XacNhanPhieuView
         {
             Phieu = p, PhienBan = phienBan ?? "", LyDo = lyDo, XacNhan = xacNhan, KhoiPhuc = khoiPhuc
