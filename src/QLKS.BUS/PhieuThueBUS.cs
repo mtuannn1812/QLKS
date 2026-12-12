@@ -241,9 +241,10 @@ public class PhieuThueBUS
             k.TenKhach = k.TenKhach?.Trim() ?? "";
             k.CMND = k.CMND?.Trim() ?? "";
             k.DiaChi = k.DiaChi?.Trim() ?? "";
-            if (k.MaLoaiKhach <= 0 || k.TenKhach.Length is 0 or > 100 || k.CMND.Length is 0 or > 20
-                || k.DiaChi.Length is 0 or > 255)
-                return KetQua.Loi("Nhập đủ thông tin khách. CMND tối đa 20, tên tối đa 100 và địa chỉ tối đa 255 ký tự.", truong);
+            if (k.MaLoaiKhach <= 0 || k.TenKhach.Length is 0 or > 100 || k.DiaChi.Length is 0 or > 255)
+                return KetQua.Loi("Nhập đủ thông tin khách. Tên tối đa 100 và địa chỉ tối đa 255 ký tự.", truong);
+            if (k.CMND.Length is 0 or > 20 || k.CMND.Any(c => !char.IsAsciiDigit(c)))
+                return KetQua.Loi("CMND chỉ được nhập từ 1 đến 20 chữ số (0–9).", truong);
             if (!daCo.Add(k.CMND)) return KetQua.Loi("CMND bị trùng trong phiếu thuê.", truong);
         }
         return KetQua.Dung();

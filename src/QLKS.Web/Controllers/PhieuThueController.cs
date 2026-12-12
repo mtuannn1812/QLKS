@@ -49,6 +49,14 @@ public class PhieuThueController : Controller
         int? id, bool tim = false)
     {
         var bus = TaoBUS();
+        if (!string.IsNullOrWhiteSpace(tieuChi.SoPhieu))
+        {
+            var so = tieuChi.SoPhieu.Trim();
+            if (so.StartsWith("PT", StringComparison.OrdinalIgnoreCase)) so = so[2..];
+            if (!int.TryParse(so, NumberStyles.None, CultureInfo.InvariantCulture, out var maPhieu) || maPhieu <= 0)
+                ModelState.AddModelError(nameof(tieuChi.SoPhieu), "Nhập số phiếu bằng chữ số, có thể thêm PT ở đầu, ví dụ PT000001.");
+        }
+
         tieuChi.TuNgay = DocNgay(tuNgay, nameof(tieuChi.TuNgay), "Từ ngày");
         tieuChi.DenNgay = DocNgay(denNgay, nameof(tieuChi.DenNgay), "Đến ngày");
         if (tieuChi.TuNgay?.Date > tieuChi.DenNgay?.Date)

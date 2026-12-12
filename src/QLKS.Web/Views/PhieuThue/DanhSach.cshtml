@@ -23,7 +23,9 @@
     <input type="hidden" name="tim" value="true" />
     <div class="col-sm-6 col-lg-3">
         <label class="form-label" for="SoPhieu">Số phiếu</label>
-        <input class="form-control" name="SoPhieu" id="SoPhieu" value="@tc.SoPhieu" maxlength="20" />
+        <input class="form-control" name="SoPhieu" id="SoPhieu" value="@tc.SoPhieu" maxlength="20"
+               pattern="([Pp][Tt])?[0-9]+" placeholder="Ví dụ PT000001"
+               title="Nhập chữ số, có thể thêm PT ở đầu" />
     </div>
     <div class="col-sm-6 col-lg-3">
         <label class="form-label" for="MaPhong">Phòng</label>

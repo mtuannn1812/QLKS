@@ -1,6 +1,30 @@
 (() => {
+    function boLocKyTu(oNhap, oLoi, kyTuSai, thongBao) {
+        function kiemTra() {
+            const loi = kyTuSai.test(oNhap.value) ? thongBao : "";
+            oNhap.setCustomValidity(loi);
+            oLoi.textContent = loi;
+        }
+
+        function chanNhap(event, noiDung) {
+            if (!noiDung || !kyTuSai.test(noiDung)) return;
+            event.preventDefault();
+            oLoi.textContent = thongBao;
+        }
+
+        oNhap.addEventListener("beforeinput", event => {
+            if (!event.isComposing && event.cancelable) chanNhap(event, event.data);
+        });
+        oNhap.addEventListener("paste", event => {
+            chanNhap(event, event.clipboardData?.getData("text"));
+        });
+        oNhap.addEventListener("input", kiemTra);
+        kiemTra();
+    }
+
     for (const nhom of document.querySelectorAll("[data-nhap-ngay]")) {
         const vanBan = nhom.querySelector("[data-ngay-van-ban]");
+        boLocKyTu(vanBan, nhom.nextElementSibling, /[^0-9\/]/, "Nhập ngày bằng chữ số và dấu / theo định dạng dd/MM/yyyy.");
         const lich = nhom.querySelector("[data-lich-ngay]");
         const moLich = nhom.querySelector("[data-mo-lich]");
         if (typeof lich.showPicker !== "function") continue;
@@ -33,6 +57,7 @@
     const gioiHan = Number(form.dataset.gioiHan) || Infinity;
     let coThayDoi = false;
     let dangLuu = false;
+    const daGanLocCmnd = new WeakSet();
 
     function capNhatDanhSach() {
         Array.from(danhSach.rows).forEach((dong, i) => {
@@ -40,6 +65,14 @@
             for (const o of dong.querySelectorAll("[data-truong]")) {
                 o.name = `Phieu.DanhSachKhach[${i}].${o.dataset.truong}`;
                 o.id = `Phieu_DanhSachKhach_${i}__${o.dataset.truong}`;
+            }
+            const cmnd = dong.querySelector("[data-truong='CMND']");
+            const loiCmnd = dong.querySelector("[data-loi-cmnd]");
+            loiCmnd.id = `${cmnd.id}_loi`;
+            cmnd.setAttribute("aria-describedby", `huong-dan-cmnd ${loiCmnd.id}`);
+            if (!daGanLocCmnd.has(cmnd)) {
+                boLocKyTu(cmnd, loiCmnd, /[^0-9]/, "CMND chỉ được nhập chữ số từ 0 đến 9.");
+                daGanLocCmnd.add(cmnd);
             }
             dong.querySelector("[data-bo-khach]").disabled = danhSach.rows.length <= 1;
         });

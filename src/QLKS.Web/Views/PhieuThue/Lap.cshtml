@@ -75,6 +75,7 @@
             <button type="button" class="btn btn-phu" data-them-khach>Thêm khách</button>
         </div>
     </div>
+    <p class="form-text" id="huong-dan-cmnd">CMND chỉ gồm chữ số từ 0 đến 9, tối đa 20 số.</p>
     <div class="table-responsive">
         <table class="table table-bordered bang-du-lieu align-middle">
             <thead><tr>
@@ -106,7 +107,9 @@
                             }
                         </select>
                     </td>
-                    <td><input asp-for="Phieu.DanhSachKhach[i].CMND" data-truong="CMND" maxlength="20" inputmode="numeric" class="form-control" aria-label="CMND" required /></td>
+                    <td><input asp-for="Phieu.DanhSachKhach[i].CMND" data-truong="CMND" maxlength="20" inputmode="numeric" pattern="[0-9]{1,20}" class="form-control"
+                        aria-label="CMND" aria-describedby="huong-dan-cmnd" title="CMND chỉ gồm chữ số từ 0 đến 9" required />
+                    <span class="small text-danger d-block" data-loi-cmnd aria-live="polite"></span></td>
                     <td><input asp-for="Phieu.DanhSachKhach[i].DiaChi" data-truong="DiaChi" maxlength="255" class="form-control" aria-label="Địa chỉ" required /></td>
                     <td><button type="button" class="btn btn-phu btn-sm" data-bo-khach>Bỏ khách</button></td>
                 </tr>
@@ -135,7 +138,9 @@
                 }
             </select>
         </td>
-        <td><input data-truong="CMND" maxlength="20" inputmode="numeric" class="form-control" aria-label="CMND" required /></td>
+        <td><input data-truong="CMND" maxlength="20" inputmode="numeric" pattern="[0-9]{1,20}" class="form-control"
+                        aria-label="CMND" aria-describedby="huong-dan-cmnd" title="CMND chỉ gồm chữ số từ 0 đến 9" required />
+                    <span class="small text-danger d-block" data-loi-cmnd aria-live="polite"></span></td>
         <td><input data-truong="DiaChi" maxlength="255" class="form-control" aria-label="Địa chỉ" required /></td>
         <td><button type="button" class="btn btn-phu btn-sm" data-bo-khach>Bỏ khách</button></td>
     </tr>
