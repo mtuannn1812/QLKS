@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Data.Common;
 using Microsoft.AspNetCore.Mvc;
 using QLKS.BUS;
@@ -23,9 +24,12 @@ public class PhieuThueController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken, CanQuyen("UC02")]
-    public IActionResult Lap([Bind("MaPhong", "NgayBatDauThue", "DanhSachKhach", Prefix = "Phieu")] PhieuThueDTO phieu)
+    public IActionResult Lap([Bind("MaPhong", "DanhSachKhach", Prefix = "Phieu")] PhieuThueDTO phieu,
+        [FromForm(Name = "Phieu.NgayBatDauThue")] string? ngayBatDau)
     {
         var bus = TaoBUS();
+        phieu.NgayBatDauThue = DocNgay(ngayBatDau, "Phieu.NgayBatDauThue", "Ngày bắt đầu", batBuoc: true)
+            ?? default;
         if (ModelState.IsValid)
         {
             var kq = bus.LapPhieuThue(phieu);
@@ -36,13 +40,17 @@ public class PhieuThueController : Controller
             }
             ThemLoi(kq, "Phieu");
         }
-        return View(DuLieuForm(bus, phieu));
+        return View(DuLieuForm(bus, phieu, ngayNhap: ngayBatDau ?? ""));
     }
 
     [HttpGet, CanQuyen("UC10.1")]
-    public IActionResult DanhSach(TieuChiPhieuDTO tieuChi, int? id, bool tim = false)
+    public IActionResult DanhSach([Bind("SoPhieu", "MaPhong", "TenKhach", "TrangThai")] TieuChiPhieuDTO tieuChi,
+        [FromQuery(Name = "TuNgay")] string? tuNgay, [FromQuery(Name = "DenNgay")] string? denNgay,
+        int? id, bool tim = false)
     {
         var bus = TaoBUS();
+        tieuChi.TuNgay = DocNgay(tuNgay, nameof(tieuChi.TuNgay), "Từ ngày");
+        tieuChi.DenNgay = DocNgay(denNgay, nameof(tieuChi.DenNgay), "Đến ngày");
         if (tieuChi.TuNgay?.Date > tieuChi.DenNgay?.Date)
             ModelState.AddModelError(nameof(tieuChi.DenNgay), "Đến ngày phải sau hoặc bằng từ ngày.");
 
@@ -55,6 +63,8 @@ public class PhieuThueController : Controller
             return View(new DanhSachPhieuView
             {
                 TieuChi = tieuChi,
+                TuNgayNhap = NgayNhapView.DinhDang(tieuChi.TuNgay, tuNgay),
+                DenNgayNhap = NgayNhapView.DinhDang(tieuChi.DenNgay, denNgay),
                 Phong = bus.LayPhongTraCuu(),
                 KetQua = ModelState.IsValid ? bus.TraCuu(tieuChi) : new(),
                 ChiTiet = chiTiet,
@@ -69,7 +79,12 @@ public class PhieuThueController : Controller
         catch (DbException)
         {
             ModelState.AddModelError("", "Không tải được danh sách phiếu. Hãy thử lại.");
-            return View(new DanhSachPhieuView { TieuChi = tieuChi });
+            return View(new DanhSachPhieuView
+            {
+                TieuChi = tieuChi,
+                TuNgayNhap = NgayNhapView.DinhDang(tieuChi.TuNgay, tuNgay),
+                DenNgayNhap = NgayNhapView.DinhDang(tieuChi.DenNgay, denNgay)
+            });
         }
     }
 
@@ -161,7 +176,7 @@ public class PhieuThueController : Controller
     }
 
     private static PhieuThueForm DuLieuForm(PhieuThueBUS bus, PhieuThueDTO phieu, PhieuThueDTO? goc = null,
-        string? phienBan = null)
+        string? phienBan = null, string? ngayNhap = null)
     {
         var capNhat = goc is not null;
         var gioiHan = bus.LayGioiHanKhach(capNhat);
@@ -173,8 +188,26 @@ public class PhieuThueController : Controller
             LoaiKhach = bus.LayLoaiKhachDangApDung(capNhat),
             KhachGoc = goc?.DanhSachKhach.ToDictionary(k => k.STT) ?? new(),
             GioiHan = gioiHan,
+            NgayBatDauNhap = NgayNhapView.DinhDang(phieu.NgayBatDauThue == default ? null : phieu.NgayBatDauThue, ngayNhap),
             PhienBan = phienBan ?? ""
         };
+    }
+
+    private DateTime? DocNgay(string? giaTri, string truong, string nhan, bool batBuoc = false)
+    {
+        if (string.IsNullOrWhiteSpace(giaTri))
+        {
+            if (batBuoc) ModelState.AddModelError(truong, $"{nhan} là trường bắt buộc.");
+            return null;
+        }
+
+        // Giữ tương thích với liên kết tra cứu đã tạo ở định dạng ISO.
+        if (DateTime.TryParseExact(giaTri.Trim(), new[] { "dd/MM/yyyy", "yyyy-MM-dd" },
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var ngay))
+            return ngay;
+
+        ModelState.AddModelError(truong, $"{nhan} phải là ngày hợp lệ theo định dạng dd/MM/yyyy.");
+        return null;
     }
 
     private void ThemLoi(KetQua kq, string? tienTo = null)

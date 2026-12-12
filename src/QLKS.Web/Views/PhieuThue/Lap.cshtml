@@ -1,11 +1,13 @@
 @model QLKS.Web.Models.PhieuThueForm
 @using System.Globalization
+@using QLKS.Web.Models
 @{
     var p = Model.Phieu;
     var action = Model.CapNhat ? "CapNhat" : "Lap";
     var taiLai = Model.CapNhat ? "CapNhat" : "Lap";
     var homNay = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     var khach = p.DanhSachKhach;
+    var ngayBatDau = new NgayNhapView("Phieu.NgayBatDauThue", "Phieu_NgayBatDauThue", Model.NgayBatDauNhap, "Ngày bắt đầu", true, homNay);
     ViewData["Title"] = Model.CapNhat ? "Cập nhật khách lưu trú" : "Phiếu thuê phòng";
 }
 <h1 class="tieu-de">@ViewData["Title"]</h1>
@@ -32,7 +34,11 @@
         }
         else
         {
-            <div class="col-md-5">
+            <div class="col-md-4">
+                <label class="form-label" for="soPhieu">Số phiếu</label>
+                <input class="form-control" id="soPhieu" value="Tự cấp khi lưu" readonly />
+            </div>
+            <div class="col-md-4">
                 <label asp-for="Phieu.MaPhong" class="form-label">Phòng <span class="bat-buoc">(*)</span></label>
                 <select asp-for="Phieu.MaPhong" class="form-select" required>
                     <option value="">Chọn phòng trống</option>
@@ -47,17 +53,17 @@
                 }
             </div>
         }
-        <div class="col-md-3">
+        <div class="col-md-4">
             <label asp-for="Phieu.NgayBatDauThue" class="form-label">
                 Ngày bắt đầu @if (!Model.CapNhat) { <span class="bat-buoc">(*)</span> }
             </label>
             @if (Model.CapNhat)
             {
-                <input asp-for="Phieu.NgayBatDauThue" class="form-control" type="text" value="@p.NgayBatDauThue.ToString("dd/MM/yyyy")" readonly />
+                <input class="form-control" id="Phieu_NgayBatDauThue" type="text" value="@Model.NgayBatDauNhap" readonly />
             }
             else
             {
-                <input asp-for="Phieu.NgayBatDauThue" asp-format="{0:yyyy-MM-dd}" class="form-control" type="date" max="@homNay" required />
+                <partial name="_NgayNhap" model="ngayBatDau" />
             }
         </div>
     </div>
@@ -102,7 +108,7 @@
                     </td>
                     <td><input asp-for="Phieu.DanhSachKhach[i].CMND" data-truong="CMND" maxlength="20" inputmode="numeric" class="form-control" aria-label="CMND" required /></td>
                     <td><input asp-for="Phieu.DanhSachKhach[i].DiaChi" data-truong="DiaChi" maxlength="255" class="form-control" aria-label="Địa chỉ" required /></td>
-                    <td><button type="button" class="btn btn-sm btn-outline-secondary" data-bo-khach>Bỏ</button></td>
+                    <td><button type="button" class="btn btn-phu btn-sm" data-bo-khach>Bỏ khách</button></td>
                 </tr>
             }
             </tbody>
@@ -131,7 +137,7 @@
         </td>
         <td><input data-truong="CMND" maxlength="20" inputmode="numeric" class="form-control" aria-label="CMND" required /></td>
         <td><input data-truong="DiaChi" maxlength="255" class="form-control" aria-label="Địa chỉ" required /></td>
-        <td><button type="button" class="btn btn-sm btn-outline-secondary" data-bo-khach>Bỏ</button></td>
+        <td><button type="button" class="btn btn-phu btn-sm" data-bo-khach>Bỏ khách</button></td>
     </tr>
 </template>
 

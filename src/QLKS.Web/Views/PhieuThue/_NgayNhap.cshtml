@@ -1,0 +1,9 @@
+@model QLKS.Web.Models.NgayNhapView
+<div class="input-group position-relative" data-nhap-ngay>
+    <input type="text" class="form-control" id="@Model.Id" name="@Model.Ten" value="@Model.GiaTri"
+           placeholder="dd/MM/yyyy" title="Định dạng dd/MM/yyyy" maxlength="10"
+           pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" required="@Model.BatBuoc" autocomplete="off" data-ngay-van-ban />
+    <button type="button" class="btn btn-phu d-none" aria-label="Mở lịch – @Model.Nhan" data-mo-lich>Lịch</button>
+    <input type="date" class="visually-hidden bottom-0 end-0" max="@Model.NgayToiDa"
+           tabindex="-1" aria-hidden="true" data-lich-ngay />
+</div>

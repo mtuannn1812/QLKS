@@ -1,18 +1,18 @@
 @model QLKS.Web.Models.XacNhanPhieuView
 @{
-    ViewData["Title"] = Model.TieuDe;
+    ViewData["Title"] = "Xác nhận có lý do";
     var action = Model.KhoiPhuc ? "XacNhanKhoiPhuc" : "XacNhan";
 }
 <div class="khung-dang-nhap rong">
-    <h1 class="tieu-de">@Model.TieuDe</h1>
-    <p class="dong-phu">Phiếu <strong>@Model.Phieu.SoPhieu</strong> · Phòng <strong>@Model.Phieu.TenPhong</strong></p>
+    <h1 class="tieu-de">@ViewData["Title"]</h1>
+    <p class="mt-3 mb-1 fw-semibold">@Model.TieuDe @Model.Phieu.SoPhieu</p>
     @if (Model.KhoiPhuc)
     {
-        <p>Chỉ khôi phục phiếu bị hủy nhầm của cùng lần lưu trú. Phòng sẽ chuyển sang Đã thuê nếu thao tác thành công.</p>
+        <p>Chỉ khôi phục phiếu bị hủy nhầm của cùng lần lưu trú. Phòng @Model.Phieu.TenPhong sẽ chuyển sang Đã thuê nếu thao tác thành công.</p>
     }
     else
     {
-        <p>Phòng sẽ chuyển về Trống nếu hủy thành công. Danh sách khách và lịch sử phiếu vẫn được lưu.</p>
+        <p>Phòng @Model.Phieu.TenPhong sẽ chuyển về Trống nếu hủy thành công. Danh sách khách và lịch sử phiếu vẫn được lưu.</p>
     }
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
 
@@ -30,8 +30,8 @@
             </div>
         }
         <div class="d-flex flex-wrap gap-2">
-            <a asp-action="DanhSach" asp-route-id="@Model.Phieu.MaPhieuThue" class="btn btn-phu" id="dong-xac-nhan" autofocus>Hủy bỏ</a>
             <button type="submit" class="btn btn-chinh" id="luu-xac-nhan">Xác nhận</button>
+            <a asp-action="DanhSach" asp-route-id="@Model.Phieu.MaPhieuThue" class="btn btn-phu" id="dong-xac-nhan" autofocus>Hủy bỏ</a>
         </div>
     </form>
 </div>

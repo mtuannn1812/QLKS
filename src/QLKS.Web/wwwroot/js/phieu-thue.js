@@ -1,4 +1,28 @@
 (() => {
+    for (const nhom of document.querySelectorAll("[data-nhap-ngay]")) {
+        const vanBan = nhom.querySelector("[data-ngay-van-ban]");
+        const lich = nhom.querySelector("[data-lich-ngay]");
+        const moLich = nhom.querySelector("[data-mo-lich]");
+        if (typeof lich.showPicker !== "function") continue;
+
+        moLich.classList.remove("d-none");
+        moLich.addEventListener("click", () => {
+            const phan = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(vanBan.value.trim());
+            lich.value = phan ? `${phan[3]}-${phan[2]}-${phan[1]}` : "";
+            try {
+                lich.showPicker();
+            } catch {
+                vanBan.focus();
+            }
+        });
+        lich.addEventListener("change", () => {
+            if (!lich.value) return;
+            const [nam, thang, ngay] = lich.value.split("-");
+            vanBan.value = `${ngay}/${thang}/${nam}`;
+            vanBan.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+    }
+
     const form = document.querySelector("[data-form-khach]");
     if (!form) return;
 

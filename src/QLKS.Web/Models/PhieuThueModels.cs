@@ -1,3 +1,4 @@
+using System.Globalization;
 using QLKS.BUS;
 using QLKS.DTO;
 
@@ -11,12 +12,15 @@ public sealed class PhieuThueForm
     public Dictionary<int, KhachLuuTruDTO> KhachGoc { get; init; } = new();
     public decimal? GioiHan { get; init; }
     public string PhienBan { get; init; } = "";
+    public string NgayBatDauNhap { get; init; } = "";
     public bool CapNhat => Phieu.MaPhieuThue > 0;
 }
 
 public sealed class DanhSachPhieuView
 {
     public TieuChiPhieuDTO TieuChi { get; init; } = new();
+    public string TuNgayNhap { get; init; } = "";
+    public string DenNgayNhap { get; init; } = "";
     public List<PhongDTO> Phong { get; init; } = new();
     public List<PhieuThueDTO> KetQua { get; init; } = new();
     public PhieuThueDTO? ChiTiet { get; init; }
@@ -26,6 +30,10 @@ public sealed class DanhSachPhieuView
     public bool DuocHuy { get; init; }
     public bool DuocKhoiPhuc { get; init; }
     public bool DuocThanhToan { get; init; }
+
+    public static string CmndRutGon(string cmnd) => cmnd.Length <= 3
+        ? new string('•', cmnd.Length)
+        : new string('•', cmnd.Length - 3) + cmnd[^3..];
 
     public static string TenTrangThai(byte trangThai) => trangThai switch
     {
@@ -54,4 +62,11 @@ public sealed class XacNhanPhieuView
     public bool XacNhan { get; init; }
     public bool KhoiPhuc { get; init; }
     public string TieuDe => KhoiPhuc ? "Khôi phục phiếu thuê" : "Hủy phiếu thuê";
+}
+
+public sealed record NgayNhapView(string Ten, string Id, string GiaTri, string Nhan,
+    bool BatBuoc = false, string? NgayToiDa = null)
+{
+    public static string DinhDang(DateTime? ngay, string? giaTriNhap = null)
+        => ngay?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? giaTriNhap?.Trim() ?? "";
 }
