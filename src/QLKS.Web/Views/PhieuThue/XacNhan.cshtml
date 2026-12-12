@@ -1,0 +1,59 @@
+@model QLKS.Web.Models.XacNhanPhieuView
+@{
+    ViewData["Title"] = Model.TieuDe;
+    var action = Model.KhoiPhuc ? "XacNhanKhoiPhuc" : "XacNhan";
+}
+<div class="khung-dang-nhap rong">
+    <h1 class="tieu-de">@Model.TieuDe</h1>
+    <p class="dong-phu">Phiếu <strong>@Model.Phieu.SoPhieu</strong> · Phòng <strong>@Model.Phieu.TenPhong</strong></p>
+    @if (Model.KhoiPhuc)
+    {
+        <p>Chỉ khôi phục phiếu bị hủy nhầm của cùng lần lưu trú. Phòng sẽ chuyển sang Đã thuê nếu thao tác thành công.</p>
+    }
+    else
+    {
+        <p>Phòng sẽ chuyển về Trống nếu hủy thành công. Danh sách khách và lịch sử phiếu vẫn được lưu.</p>
+    }
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+
+    <form asp-action="@action" asp-route-id="@Model.Phieu.MaPhieuThue" method="post" id="xac-nhan-phieu">
+        <input type="hidden" name="phienBan" value="@Model.PhienBan" />
+        <div class="mb-3">
+            <label asp-for="LyDo" class="form-label">Lý do <span class="bat-buoc">(*)</span></label>
+            <textarea asp-for="LyDo" rows="3" maxlength="200" class="form-control" required></textarea>
+        </div>
+        @if (!Model.KhoiPhuc)
+        {
+            <div class="form-check mb-3">
+                <input asp-for="XacNhan" class="form-check-input" required />
+                <label asp-for="XacNhan" class="form-check-label">Phiếu lập sai, chưa có khoản lưu trú cần thu.</label>
+            </div>
+        }
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="DanhSach" asp-route-id="@Model.Phieu.MaPhieuThue" class="btn btn-phu" id="dong-xac-nhan" autofocus>Hủy bỏ</a>
+            <button type="submit" class="btn btn-chinh" id="luu-xac-nhan">Xác nhận</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById("xac-nhan-phieu");
+            const lyDo = document.getElementById("LyDo");
+            const xacNhan = document.getElementById("XacNhan");
+            const luu = document.getElementById("luu-xac-nhan");
+            const dong = document.getElementById("dong-xac-nhan");
+            const capNhat = () => { luu.disabled = !lyDo.value.trim() || (xacNhan && !xacNhan.checked); };
+            form.addEventListener("input", capNhat);
+            form.addEventListener("submit", () => { luu.disabled = true; });
+            form.addEventListener("keydown", (event) => {
+                if (event.key === "Escape") {
+                    event.preventDefault();
+                    dong.click();
+                }
+            });
+            capNhat();
+        })();
+    </script>
+}
