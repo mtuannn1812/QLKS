@@ -9,7 +9,17 @@ public class LoaiKhachDAL
         => throw new NotImplementedException("TODO [Tiến - MH11] LoaiKhachDAL.LayTatCa");
 
     public List<LoaiKhachDTO> LayDangApDung()
-        => throw new NotImplementedException("TODO [Tiến - làm sớm ngày 2 vì MH05 cần] LoaiKhachDAL.LayDangApDung");
+        => DataProvider.ExecuteQuery("""
+            SELECT MaLoaiKhach, TenLoaiKhach, ApDungHeSo, ConApDung
+            FROM dbo.LOAIKHACH WHERE ConApDung = 1
+            ORDER BY TenLoaiKhach, MaLoaiKhach
+            """).Rows.Cast<System.Data.DataRow>().Select(r => new LoaiKhachDTO
+            {
+                MaLoaiKhach = r.Lay<int>("MaLoaiKhach"),
+                TenLoaiKhach = r.Lay<string>("TenLoaiKhach"),
+                ApDungHeSo = r.Lay<bool>("ApDungHeSo"),
+                ConApDung = r.Lay<bool>("ConApDung")
+            }).ToList();
 
     public int Them(LoaiKhachDTO dto, GiaoDich tx)
         => throw new NotImplementedException("TODO [Tiến - MH11] LoaiKhachDAL.Them");

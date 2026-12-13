@@ -9,9 +9,23 @@ public class PhongDAL
     public List<PhongDTO> LayDanhMuc()
         => throw new NotImplementedException("TODO [Vinh - MH03] PhongDAL.LayDanhMuc");
 
-    /// <summary>TODO [Vinh]: các phòng TinhTrang = 0 (Phương dùng cho MH05).</summary>
+    /// <summary>Phòng trống thuộc loại phòng đang áp dụng.</summary>
     public List<PhongDTO> LayPhongTrong()
-        => throw new NotImplementedException("TODO [Vinh] PhongDAL.LayPhongTrong");
+        => DataProvider.ExecuteQuery("""
+            SELECT p.MaPhong, p.TenPhong, p.MaLoaiPhong, lp.TenLoaiPhong, lp.DonGia, p.GhiChu, p.TinhTrang
+            FROM dbo.PHONG p JOIN dbo.LOAIPHONG lp ON lp.MaLoaiPhong = p.MaLoaiPhong
+            WHERE p.TinhTrang = 0 AND lp.ConApDung = 1
+            ORDER BY p.TenPhong, p.MaPhong
+            """).Rows.Cast<System.Data.DataRow>().Select(r => new PhongDTO
+            {
+                MaPhong = r.Lay<int>("MaPhong"),
+                TenPhong = r.Lay<string>("TenPhong"),
+                MaLoaiPhong = r.Lay<int>("MaLoaiPhong"),
+                TenLoaiPhong = r.Lay<string>("TenLoaiPhong"),
+                DonGia = r.Lay<decimal>("DonGia"),
+                GhiChu = r.Lay<string?>("GhiChu"),
+                TinhTrang = r.Lay<byte>("TinhTrang")
+            }).ToList();
 
     /// <summary>TODO [Vinh - MH04]: AND các tiêu chí; tên dùng LIKE '%' + @ten + '%'; null thì không lọc (RB48).</summary>
     public List<PhongDTO> TraCuu(string? tenPhong, int? maLoaiPhong, byte? tinhTrang)
@@ -22,9 +36,16 @@ public class PhongDAL
         => throw new NotImplementedException("TODO [Vinh - MH03] PhongDAL.Them");
 
     /// <summary>
-    /// TODO [Vinh]: UPDATE PHONG SET TinhTrang = @den WHERE MaPhong IN (...) AND TinhTrang = @tu. Trả số dòng.
-    /// Phương (lập phiếu) và Quân (hóa đơn) đều gọi hàm này, nên làm xong trong ngày 3.
+    /// Đổi tình trạng phòng có điều kiện và trả số dòng đã cập nhật.
     /// </summary>
     public int CapNhatTinhTrang(List<int> dsMaPhong, byte tu, byte den, GiaoDich tx)
-        => throw new NotImplementedException("TODO [Vinh] PhongDAL.CapNhatTinhTrang");
+    {
+        if (dsMaPhong.Count == 0) return 0;
+        var danhSach = System.Text.Json.JsonSerializer.Serialize(dsMaPhong);
+        return DataProvider.ExecuteNonQuery("""
+            UPDATE dbo.PHONG SET TinhTrang = @den
+            WHERE TinhTrang = @tu
+              AND MaPhong IN (SELECT MaPhong FROM OPENJSON(@danhSach) WITH (MaPhong int '$'))
+            """, new { tu, den, danhSach }, tx);
+    }
 }
