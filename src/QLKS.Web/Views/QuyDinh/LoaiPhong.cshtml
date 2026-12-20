@@ -1,0 +1,113 @@
+@using System.Globalization
+@model List<LoaiPhongDTO>
+@{
+    ViewData["Title"] = "Quy định loại phòng";
+}
+
+<h1 class="tieu-de">Quy định loại phòng</h1>
+<p class="dong-phu">Thêm hoặc cập nhật loại phòng và đơn giá theo QĐ1 / QĐ6. Loại phòng đã tạo không được xóa, chỉ có thể ngừng áp dụng.</p>
+
+<form asp-controller="QuyDinh" asp-action="LoaiPhong" method="post" id="formLoaiPhong">
+    @Html.AntiForgeryToken()
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle bang-du-lieu" id="bangLoaiPhong">
+            <thead>
+                <tr>
+                    <th class="cot-stt">STT</th>
+                    <th>Tên loại phòng <span class="bat-buoc">(*)</span></th>
+                    <th class="so" style="width: 220px;">Đơn giá (đồng) <span class="bat-buoc">(*)</span></th>
+                    <th class="text-center" style="width: 140px;">Đang áp dụng</th>
+                    <th class="text-center" style="width: 110px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    var item = Model[i];
+                    <tr>
+                        <td class="cot-stt">@(i + 1)</td>
+                        <td>
+                            <input type="hidden" name="ds[@i].MaLoaiPhong" value="@item.MaLoaiPhong" />
+                            <input type="text" name="ds[@i].TenLoaiPhong" value="@item.TenLoaiPhong"
+                                   class="form-control" maxlength="50" required />
+                        </td>
+                        <td class="so">
+                            <input type="number" name="ds[@i].DonGia"
+                                   value="@item.DonGia.ToString("0", CultureInfo.InvariantCulture)"
+                                   class="form-control text-end" min="1" step="1" required />
+                        </td>
+                        <td class="text-center">
+                            <input type="checkbox" name="ds[@i].ConApDung" value="true"
+                                   class="form-check-input" @(item.ConApDung ? "checked" : "") />
+                            <input type="hidden" name="ds[@i].ConApDung" value="false" />
+                        </td>
+                        <td class="text-center">
+                            @if (item.MaLoaiPhong == 0)
+                            {
+                                <button type="button" class="btn btn-sm btn-phu btn-xoa-dong">Bỏ</button>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">Đã lưu</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex gap-2 mt-3">
+        <button type="button" class="btn btn-phu" id="btnThemLoaiPhong">+ Thêm loại phòng</button>
+        <button type="submit" class="btn btn-chinh">Lưu thay đổi</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const tbody = document.querySelector('#bangLoaiPhong tbody');
+            const btnThem = document.getElementById('btnThemLoaiPhong');
+
+            function capNhatChiSo() {
+                const rows = tbody.querySelectorAll('tr');
+                rows.forEach((tr, idx) => {
+                    tr.querySelector('.cot-stt').textContent = idx + 1;
+                    tr.querySelectorAll('input[name]').forEach(inp => {
+                        inp.name = inp.name.replace(/ds\[\d+\]/, `ds[${idx}]`);
+                    });
+                });
+            }
+
+            btnThem.addEventListener('click', function () {
+                const idx = tbody.querySelectorAll('tr').length;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="cot-stt">${idx + 1}</td>
+                    <td>
+                        <input type="hidden" name="ds[${idx}].MaLoaiPhong" value="0" />
+                        <input type="text" name="ds[${idx}].TenLoaiPhong" value="" class="form-control" maxlength="50" required />
+                    </td>
+                    <td class="so">
+                        <input type="number" name="ds[${idx}].DonGia" value="150000" class="form-control text-end" min="1" step="1" required />
+                    </td>
+                    <td class="text-center">
+                        <input type="checkbox" name="ds[${idx}].ConApDung" value="true" class="form-check-input" checked />
+                        <input type="hidden" name="ds[${idx}].ConApDung" value="false" />
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-phu btn-xoa-dong">Bỏ</button>
+                    </td>`;
+                tbody.appendChild(tr);
+                tr.querySelector('input[type="text"]').focus();
+            });
+
+            tbody.addEventListener('click', function (e) {
+                if (e.target.classList.contains('btn-xoa-dong')) {
+                    e.target.closest('tr').remove();
+                    capNhatChiSo();
+                }
+            });
+        })();
+    </script>
+}
