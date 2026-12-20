@@ -1,0 +1,230 @@
+@model List<TaiKhoanDTO>
+@{
+    ViewData["Title"] = "Quản lý tài khoản";
+    var tenLoc = ViewBag.TenDangNhap as string ?? "";
+    var hoTenLoc = ViewBag.HoTen as string ?? "";
+    int? vaiTroLoc = ViewBag.MaVaiTro as int?;
+    byte? trangThaiLoc = ViewBag.TrangThai as byte?;
+    int maHienTai = ViewBag.MaTaiKhoanHienTai is int m ? m : 0;
+    var loi = ViewBag.Loi as string;
+}
+
+<h1 class="tieu-de">Quản lý tài khoản</h1>
+<p class="dong-phu">MH13 – Tra cứu, tạo, cập nhật, khóa/mở khóa tài khoản (UC09.1–UC09.5, QĐBS01). Không hiển thị mật khẩu và không xóa cứng tài khoản.</p>
+
+@if (!string.IsNullOrWhiteSpace(loi))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <strong>Lỗi:</strong> @loi
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+}
+
+<form asp-controller="TaiKhoan" asp-action="Index" method="get" class="card mb-4">
+    <div class="card-header fw-semibold">Điều kiện tra cứu</div>
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="tenDangNhap" class="form-label fw-semibold">Tên đăng nhập</label>
+                <input id="tenDangNhap" name="tenDangNhap" class="form-control" value="@tenLoc" maxlength="50" placeholder="Nhập tên đăng nhập" />
+            </div>
+            <div class="col-md-3">
+                <label for="hoTen" class="form-label fw-semibold">Họ tên</label>
+                <input id="hoTen" name="hoTen" class="form-control" value="@hoTenLoc" maxlength="100" placeholder="Nhập họ tên" />
+            </div>
+            <div class="col-md-3">
+                <label for="maVaiTro" class="form-label fw-semibold">Vai trò</label>
+                <select id="maVaiTro" name="maVaiTro" class="form-select">
+                    <option value="">Tất cả</option>
+                    <option value="1" selected="@(vaiTroLoc == 1)">Quản lý</option>
+                    <option value="2" selected="@(vaiTroLoc == 2)">Lễ tân</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="trangThai" class="form-label fw-semibold">Trạng thái</label>
+                <select id="trangThai" name="trangThai" class="form-select">
+                    <option value="">Tất cả</option>
+                    <option value="1" selected="@(trangThaiLoc == 1)">Hoạt động</option>
+                    <option value="0" selected="@(trangThaiLoc == 0)">Khóa</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+        <button type="submit" class="btn btn-chinh">Tra cứu</button>
+        <a href="@Url.Action("Index", "TaiKhoan")" class="btn btn-phu">Xóa điều kiện</a>
+        <a href="@Url.Action("ThongTin", "TaiKhoan")" class="btn btn-chinh ms-auto">Tạo tài khoản</a>
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span>Danh sách tài khoản</span>
+        <span class="small text-muted">@Model.Count tài khoản</span>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Count == 0)
+        {
+            <div class="p-3 text-muted">Không có tài khoản phù hợp.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover mb-0 bang-du-lieu">
+                    <thead>
+                        <tr>
+                            <th class="cot-stt">STT</th>
+                            <th>Tên đăng nhập</th>
+                            <th>Họ tên</th>
+                            <th>Vai trò</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Count; i++)
+                        {
+                            var tk = Model[i];
+                            var laChinhMinh = tk.MaTaiKhoan == maHienTai;
+                            var pbBase64 = tk.PhienBan is null ? "" : Convert.ToBase64String(tk.PhienBan);
+                            <tr>
+                                <td class="cot-stt">@(i + 1)</td>
+                                <td>
+                                    @tk.TenDangNhap
+                                    @if (laChinhMinh)
+                                    {
+                                        <span class="badge text-bg-secondary ms-1">Đang đăng nhập</span>
+                                    }
+                                </td>
+                                <td>@tk.HoTen</td>
+                                <td>@tk.TenVaiTro</td>
+                                <td>
+                                    @if (tk.TrangThai == 1)
+                                    {
+                                        <span class="tt-trong">Hoạt động</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="tt-dathue">Khóa</span>
+                                    }
+                                </td>
+                                <td class="text-nowrap">
+                                    <a href="@Url.Action("Sua", "TaiKhoan", new { id = tk.MaTaiKhoan })" class="btn btn-sm btn-phu">Sửa</a>
+                                    @if (tk.TrangThai == 1)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-phu nut-doi-trang-thai"
+                                                data-hanh-dong="khoa"
+                                                data-action-url="@Url.Action("Khoa", "TaiKhoan")"
+                                                data-ma="@tk.MaTaiKhoan"
+                                                data-ten="@tk.TenDangNhap"
+                                                data-pb="@pbBase64"
+                                                @(laChinhMinh ? "disabled" : "")
+                                                title="@(laChinhMinh ? "Không thể tự khóa tài khoản của chính mình (QĐBS01)" : "Khóa tài khoản")">Khóa</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-chinh nut-doi-trang-thai"
+                                                data-hanh-dong="mokhoa"
+                                                data-action-url="@Url.Action("MoKhoa", "TaiKhoan")"
+                                                data-ma="@tk.MaTaiKhoan"
+                                                data-ten="@tk.TenDangNhap"
+                                                data-pb="@pbBase64">Mở khóa</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="modal fade" id="modalLyDoTaiKhoan" tabindex="-1" aria-labelledby="modalLyDoTieuDe" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="formLyDoTaiKhoan" method="post" class="modal-content" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="maTaiKhoan" id="hdMaTaiKhoan" />
+            <input type="hidden" name="phienBan" id="hdPhienBan" />
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="modalLyDoTieuDe">Xác nhận thao tác</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p id="modalLyDoMoTa" class="mb-3"></p>
+                <label for="txtLyDo" class="form-label fw-semibold">Lý do <span class="bat-buoc">(*)</span></label>
+                <textarea id="txtLyDo" name="lyDo" rows="3" maxlength="200" class="form-control"
+                          placeholder="Nhập lý do thực hiện (tối đa 200 ký tự)"></textarea>
+                <div class="form-text">Lý do sẽ được lưu vào lịch sử tài khoản để đối soát.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-chinh" id="btnXacNhanLyDo" disabled>Xác nhận</button>
+                <button type="button" class="btn btn-phu" id="btnHuyLyDo" data-bs-dismiss="modal">Hủy bỏ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            var modalEl = document.getElementById("modalLyDoTaiKhoan");
+            if (!modalEl || typeof bootstrap === "undefined") return;
+
+            var modal = new bootstrap.Modal(modalEl);
+            var form = document.getElementById("formLyDoTaiKhoan");
+            var tieuDe = document.getElementById("modalLyDoTieuDe");
+            var moTa = document.getElementById("modalLyDoMoTa");
+            var hdMa = document.getElementById("hdMaTaiKhoan");
+            var hdPb = document.getElementById("hdPhienBan");
+            var txtLyDo = document.getElementById("txtLyDo");
+            var btnXacNhan = document.getElementById("btnXacNhanLyDo");
+            var btnHuy = document.getElementById("btnHuyLyDo");
+            var laKhoa = false;
+
+            function capNhatNutXacNhan() {
+                btnXacNhan.disabled = txtLyDo.value.trim().length === 0;
+            }
+
+            txtLyDo.addEventListener("input", capNhatNutXacNhan);
+
+            document.querySelectorAll(".nut-doi-trang-thai").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    laKhoa = btn.dataset.hanhDong === "khoa";
+                    var ten = btn.dataset.ten || "";
+                    form.action = btn.dataset.actionUrl || "";
+                    hdMa.value = btn.dataset.ma || "";
+                    hdPb.value = btn.dataset.pb || "";
+                    txtLyDo.value = "";
+                    capNhatNutXacNhan();
+
+                    if (laKhoa) {
+                        tieuDe.textContent = "Khóa tài khoản " + ten;
+                        moTa.textContent = "Tài khoản '" + ten + "' sẽ không thể đăng nhập hay thao tác cho đến khi được mở khóa lại.";
+                        btnXacNhan.textContent = "Xác nhận khóa";
+                        btnXacNhan.className = "btn btn-phu";
+                        btnHuy.className = "btn btn-chinh";
+                    } else {
+                        tieuDe.textContent = "Mở khóa tài khoản " + ten;
+                        moTa.textContent = "Tài khoản '" + ten + "' sẽ được chuyển về trạng thái Hoạt động.";
+                        btnXacNhan.textContent = "Xác nhận mở khóa";
+                        btnXacNhan.className = "btn btn-chinh";
+                        btnHuy.className = "btn btn-phu";
+                    }
+                    modal.show();
+                });
+            });
+
+            // Thao tác khóa không an toàn đặt focus mặc định vào nút "Hủy bỏ" (slide Ch5 mục 9.5.4)
+            modalEl.addEventListener("shown.bs.modal", function () {
+                if (laKhoa) {
+                    btnHuy.focus();
+                } else {
+                    txtLyDo.focus();
+                }
+            });
+        });
+    </script>
+}

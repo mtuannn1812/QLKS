@@ -55,19 +55,48 @@ public class TaiKhoanDAL
         return Convert.ToInt32(ma);
     }
 
-    /// <summary>TODO [Quân - MH13]: tra cứu theo AND, chuỗi chứa, tiêu chí null thì không lọc (RB48).</summary>
+    /// <summary>Tra cứu tài khoản theo điều kiện AND, chuỗi chứa, tiêu chí null không lọc (RB48). Không trả mật khẩu.</summary>
     public List<TaiKhoanDTO> TraCuu(string? ten, string? hoTen, int? maVaiTro, byte? trangThai)
-        => throw new NotImplementedException("TODO [Quân - MH13] TaiKhoanDAL.TraCuu");
+    {
+        var tenLoc = string.IsNullOrWhiteSpace(ten) ? null : ten.Trim();
+        var hoTenLoc = string.IsNullOrWhiteSpace(hoTen) ? null : hoTen.Trim();
 
-    /// <summary>TODO [Quân - MH14]: UPDATE HoTen, MaVaiTro WHERE MaTaiKhoan = @ma AND PhienBan = @pb. Trả số dòng.</summary>
+        var bang = DataProvider.ExecuteQuery(
+            $@"SELECT {CotDoc}
+               FROM TAIKHOAN t
+               JOIN VAITRO v ON v.MaVaiTro = t.MaVaiTro
+               WHERE (@ten IS NULL OR t.TenDangNhap LIKE '%' + @ten + '%')
+                 AND (@hoTen IS NULL OR t.HoTen LIKE '%' + @hoTen + '%')
+                 AND (@maVaiTro IS NULL OR t.MaVaiTro = @maVaiTro)
+                 AND (@trangThai IS NULL OR t.TrangThai = @trangThai)
+               ORDER BY t.MaTaiKhoan",
+            new { ten = tenLoc, hoTen = hoTenLoc, maVaiTro, trangThai });
+
+        var ketQua = new List<TaiKhoanDTO>(bang.Rows.Count);
+        foreach (DataRow r in bang.Rows)
+            ketQua.Add(DocDong(r));
+        return ketQua;
+    }
+
+    /// <summary>Cập nhật họ tên và vai trò có kiểm tra PhienBan. Trả số dòng đổi được.</summary>
     public int CapNhat(TaiKhoanDTO tk, GiaoDich tx)
-        => throw new NotImplementedException("TODO [Quân - MH14] TaiKhoanDAL.CapNhat");
+        => DataProvider.ExecuteNonQuery(
+            @"UPDATE TAIKHOAN
+              SET HoTen = @hoTen, MaVaiTro = @maVaiTro
+              WHERE MaTaiKhoan = @ma AND PhienBan = @pb",
+            new { hoTen = tk.HoTen, maVaiTro = tk.MaVaiTro, ma = tk.MaTaiKhoan, pb = tk.PhienBan }, tx);
 
-    /// <summary>TODO [Quân - MH13]: UPDATE TrangThai = @den WHERE MaTaiKhoan = @ma AND TrangThai = @tu AND PhienBan = @pb.</summary>
+    /// <summary>Chuyển trạng thái tài khoản có điều kiện trạng thái cũ và PhienBan. Trả số dòng đổi được.</summary>
     public int CapNhatTrangThai(int ma, byte tu, byte den, byte[] pb, GiaoDich tx)
-        => throw new NotImplementedException("TODO [Quân - MH13] TaiKhoanDAL.CapNhatTrangThai");
+        => DataProvider.ExecuteNonQuery(
+            @"UPDATE TAIKHOAN
+              SET TrangThai = @den
+              WHERE MaTaiKhoan = @ma AND TrangThai = @tu AND PhienBan = @pb",
+            new { ma, tu, den, pb }, tx);
 
-    /// <summary>TODO [Quân - MH13]: COUNT Quản lý đang hoạt động, đọc WITH (UPDLOCK, HOLDLOCK) (RB04).</summary>
+    /// <summary>Đếm số Quản lý đang hoạt động trong giao dịch (UPDLOCK, HOLDLOCK) để bảo vệ RB04.</summary>
     public int DemQuanLyHoatDong(GiaoDich tx)
-        => throw new NotImplementedException("TODO [Quân - MH13] TaiKhoanDAL.DemQuanLyHoatDong");
+        => Convert.ToInt32(DataProvider.ExecuteScalar(
+            "SELECT COUNT(*) FROM TAIKHOAN WITH (UPDLOCK, HOLDLOCK) WHERE MaVaiTro = 1 AND TrangThai = 1",
+            null, tx));
 }
