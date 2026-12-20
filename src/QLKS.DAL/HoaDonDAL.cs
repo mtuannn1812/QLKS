@@ -7,10 +7,97 @@ namespace QLKS.DAL;
 public class HoaDonDAL
 {
     public int Them(HoaDonDTO hd, GiaoDich tx)
-        => throw new NotImplementedException("TODO [Quân - MH08] HoaDonDAL.Them");
+    {
+        var ma = DataProvider.ExecuteScalar(
+            @"INSERT INTO dbo.HOADON (KhachHangCoQuan, DiaChi, TriGia, MaNguoiLap)
+              OUTPUT INSERTED.MaHoaDon
+              VALUES (@khachHang, @diaChi, @triGia, @maNguoiLap)",
+            new
+            {
+                khachHang = hd.KhachHangCoQuan,
+                diaChi = hd.DiaChi,
+                triGia = hd.TriGia,
+                maNguoiLap = hd.MaNguoiLap,
+            }, tx);
+        return Convert.ToInt32(ma);
+    }
 
     public void ThemChiTiet(int maHoaDon, CTHoaDonDTO ct, GiaoDich tx)
-        => throw new NotImplementedException("TODO [Quân - MH08] HoaDonDAL.ThemChiTiet");
+        => DataProvider.ExecuteNonQuery(
+            @"INSERT INTO dbo.CTHOADON (MaHoaDon, MaPhieuThue, MaLoaiPhong, SoNgayThue, SoKhach, DonGia, TyLePhuThu, HeSoKhachNuocNgoai, ThanhTien)
+              VALUES (@maHoaDon, @maPhieuThue, @maLoaiPhong, @soNgayThue, @soKhach, @donGia, @tyLePhuThu, @heSoKhachNuocNgoai, @thanhTien)",
+            new
+            {
+                maHoaDon,
+                maPhieuThue = ct.MaPhieuThue,
+                maLoaiPhong = ct.MaLoaiPhong,
+                soNgayThue = ct.SoNgayThue,
+                soKhach = ct.SoKhach,
+                donGia = ct.DonGia,
+                tyLePhuThu = ct.TyLePhuThu,
+                heSoKhachNuocNgoai = ct.HeSoKhachNuocNgoai,
+                thanhTien = ct.ThanhTien,
+            }, tx);
+
+    /// <summary>Lấy danh sách phiếu thuê đang thuê (TrangThai = 1) chưa lập hóa đơn kèm danh sách khách (MH08).</summary>
+    public List<PhieuThueDTO> LayPhieuDangThue()
+    {
+        var bang = DataProvider.ExecuteQuery(
+            @"SELECT pt.MaPhieuThue, pt.MaPhong, p.TenPhong, pt.NgayBatDauThue,
+                     pt.TrangThai, pt.MaNguoiLap, pt.NgayLap, pt.PhienBan
+              FROM dbo.PHIEUTHUE pt
+              JOIN dbo.PHONG p ON p.MaPhong = pt.MaPhong
+              WHERE pt.TrangThai = 1
+                AND NOT EXISTS (SELECT 1 FROM dbo.CTHOADON c WHERE c.MaPhieuThue = pt.MaPhieuThue)
+              ORDER BY p.TenPhong, pt.MaPhieuThue");
+
+        var danhSach = new List<PhieuThueDTO>(bang.Rows.Count);
+        var theoMa = new Dictionary<int, PhieuThueDTO>(bang.Rows.Count);
+        foreach (DataRow r in bang.Rows)
+        {
+            var pt = new PhieuThueDTO
+            {
+                MaPhieuThue = r.Lay<int>("MaPhieuThue"),
+                MaPhong = r.Lay<int>("MaPhong"),
+                TenPhong = r.Lay<string>("TenPhong"),
+                NgayBatDauThue = r.Lay<DateTime>("NgayBatDauThue"),
+                TrangThai = r.Lay<byte>("TrangThai"),
+                MaNguoiLap = r.Lay<int>("MaNguoiLap"),
+                NgayLap = r.Lay<DateTime>("NgayLap"),
+                PhienBan = r.LayBytes("PhienBan"),
+            };
+            danhSach.Add(pt);
+            theoMa[pt.MaPhieuThue] = pt;
+        }
+
+        if (danhSach.Count == 0) return danhSach;
+
+        var dsMaJson = System.Text.Json.JsonSerializer.Serialize(theoMa.Keys.ToList());
+        var bangKhach = DataProvider.ExecuteQuery(
+            @"SELECT k.MaPhieuThue, k.STT, k.TenKhach, k.MaLoaiKhach, lk.TenLoaiKhach, k.CMND, k.DiaChi
+              FROM dbo.KHACHLUUTRU k
+              JOIN dbo.LOAIKHACH lk ON lk.MaLoaiKhach = k.MaLoaiKhach
+              WHERE k.MaPhieuThue IN (SELECT Ma FROM OPENJSON(@danhSach) WITH (Ma int '$'))
+              ORDER BY k.MaPhieuThue, k.STT",
+            new { danhSach = dsMaJson });
+
+        foreach (DataRow r in bangKhach.Rows)
+        {
+            var maPhieu = r.Lay<int>("MaPhieuThue");
+            if (!theoMa.TryGetValue(maPhieu, out var pt)) continue;
+            pt.DanhSachKhach.Add(new KhachLuuTruDTO
+            {
+                STT = r.Lay<int>("STT"),
+                TenKhach = r.Lay<string>("TenKhach"),
+                MaLoaiKhach = r.Lay<int>("MaLoaiKhach"),
+                TenLoaiKhach = r.Lay<string>("TenLoaiKhach"),
+                CMND = r.Lay<string>("CMND"),
+                DiaChi = r.Lay<string>("DiaChi"),
+            });
+        }
+
+        return danhSach;
+    }
 
     /// <summary>
     /// TODO [Vinh - MH09]: lọc NgayLap &gt;= @tuNgay AND NgayLap &lt; @denNgay (đầu tháng sau),

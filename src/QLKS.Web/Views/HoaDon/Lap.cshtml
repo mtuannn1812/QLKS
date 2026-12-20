@@ -1,0 +1,243 @@
+@model List<PhieuThueDTO>
+@{
+    ViewData["Title"] = "Lập hóa đơn thanh toán";
+    var dsChon = ViewBag.DsMaPhieuChon as List<int> ?? new List<int>();
+    var khachHang = ViewBag.KhachHangCoQuan as string ?? "";
+    var diaChi = ViewBag.DiaChi as string ?? "";
+    var tamTinh = ViewBag.TamTinh as HoaDonDTO;
+    var daTinhTien = tamTinh is not null && tamTinh.ChiTiet.Count > 0;
+    var ngayLap = ViewBag.NgayLap is DateTime d ? d : DateTime.Today;
+    var loi = ViewBag.Loi as string;
+    var truongLoi = ViewBag.TruongLoi as string;
+}
+
+<h1 class="tieu-de">Lập hóa đơn thanh toán</h1>
+<p class="dong-phu">MH08 – Biểu mẫu BM4 (UC04). Chọn các phiếu thuê cần thanh toán, bấm <strong>Tính tiền</strong> để xem trước rồi mới xác nhận.</p>
+
+@if (!string.IsNullOrWhiteSpace(loi))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <strong>Lỗi:</strong> @loi
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+}
+
+<form id="formHoaDon" asp-controller="HoaDon" asp-action="TinhTien" method="post" novalidate>
+    @if (daTinhTien)
+    {
+        <input type="hidden" name="triGiaDuKien" id="triGiaDuKien" value="@tamTinh!.TriGia.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+    }
+
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">1. Thông tin hóa đơn</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label for="khachHangCoQuan" class="form-label fw-semibold">Khách hàng / Cơ quan <span class="bat-buoc">(*)</span></label>
+                    <input id="khachHangCoQuan" name="khachHangCoQuan" maxlength="200" value="@khachHang"
+                           class="form-control @(truongLoi == "KhachHangCoQuan" ? "is-invalid" : "")"
+                           placeholder="Nhập tên khách hàng hoặc cơ quan thanh toán" />
+                </div>
+                <div class="col-md-5">
+                    <label for="diaChi" class="form-label fw-semibold">Địa chỉ <span class="bat-buoc">(*)</span></label>
+                    <input id="diaChi" name="diaChi" maxlength="255" value="@diaChi"
+                           class="form-control @(truongLoi == "DiaChi" ? "is-invalid" : "")"
+                           placeholder="Nhập địa chỉ thanh toán" />
+                </div>
+                <div class="col-md-2">
+                    <label for="ngayLap" class="form-label fw-semibold">Ngày lập</label>
+                    <input id="ngayLap" class="form-control bg-light" value="@ngayLap.ToString("dd/MM/yyyy")" readonly tabindex="-1" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+            <span>2. Chọn phiếu thuê đang thuê</span>
+            <span class="small text-muted">@Model.Count phiếu đang thuê</span>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Count == 0)
+            {
+                <div class="p-3 text-muted">Hiện không có phiếu thuê nào đang thuê để thanh toán.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover mb-0 bang-du-lieu">
+                        <thead>
+                            <tr>
+                                <th class="cot-stt">Chọn</th>
+                                <th>Số phiếu</th>
+                                <th>Phòng</th>
+                                <th>Ngày bắt đầu</th>
+                                <th class="so">Số khách</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var pt in Model)
+                            {
+                                var daChon = dsChon.Contains(pt.MaPhieuThue);
+                                <tr>
+                                    <td class="cot-stt">
+                                        <input type="checkbox" name="dsMaPhieu" value="@pt.MaPhieuThue"
+                                               class="form-check-input chon-phieu"
+                                               aria-label="Chọn phiếu @pt.SoPhieu phòng @pt.TenPhong"
+                                               @(daChon ? "checked" : "") />
+                                    </td>
+                                    <td>@pt.SoPhieu</td>
+                                    <td>@pt.TenPhong</td>
+                                    <td>@pt.NgayBatDauThue.ToString("dd/MM/yyyy")</td>
+                                    <td class="so">@pt.DanhSachKhach.Count</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+        <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+            <button type="submit" class="btn btn-chinh" id="btnTinhTien"
+                    formaction="@Url.Action("TinhTien", "HoaDon")"
+                    @(Model.Count == 0 ? "disabled" : "")>Tính tiền</button>
+            <button type="submit" class="btn btn-chinh" id="btnXacNhan"
+                    formaction="@Url.Action("XacNhan", "HoaDon")"
+                    @(daTinhTien ? "" : "disabled")>Xác nhận</button>
+            <a href="@Url.Action("Lap", "HoaDon")" class="btn btn-phu">Hủy bỏ</a>
+            <span class="small text-muted ms-auto @(daTinhTien ? "d-none" : "")" id="nhacTinhTien">
+                Hãy bấm <strong>Tính tiền</strong> trước khi xác nhận thanh toán.
+            </span>
+        </div>
+    </div>
+</form>
+
+@if (daTinhTien)
+{
+    <div class="card mb-4" id="khuVucTamTinh">
+        <div class="card-header fw-semibold">3. Chi tiết tạm tính (BM4)</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered mb-0 bang-du-lieu">
+                    <thead>
+                        <tr>
+                            <th class="cot-stt">STT</th>
+                            <th>Phòng</th>
+                            <th class="so">Số ngày thuê</th>
+                            <th class="so">Đơn giá</th>
+                            <th class="so">Phụ thu</th>
+                            <th class="so">Hệ số</th>
+                            <th class="so">Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < tamTinh!.ChiTiet.Count; i++)
+                        {
+                            var ct = tamTinh.ChiTiet[i];
+                            <tr>
+                                <td class="cot-stt">@(i + 1)</td>
+                                <td>@ct.TenPhong</td>
+                                <td class="so">@ct.SoNgayThue</td>
+                                <td class="so">@ct.DonGia.ToString("N0") đồng</td>
+                                <td class="so">@ct.TyLePhuThu.ToString("P2")</td>
+                                <td class="so">@ct.HeSoKhachNuocNgoai.ToString("0.0")</td>
+                                <td class="so fw-semibold">@ct.ThanhTien.ToString("N0") đồng</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="6" class="text-end">Trị giá hóa đơn:</th>
+                            <th class="so fs-5">@tamTinh.TriGia.ToString("N0") đồng</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="modal fade" id="modalXacNhanHoaDon" tabindex="-1" aria-labelledby="modalXacNhanHoaDonTieuDe" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="modalXacNhanHoaDonTieuDe">Xác nhận lập hóa đơn</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0" id="noiDungXacNhanHoaDon"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-chinh" id="btnDongYXacNhanHD">Có</button>
+                <button type="button" class="btn btn-phu" id="btnKhongXacNhanHD" data-bs-dismiss="modal">Không</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            var form = document.getElementById("formHoaDon");
+            var checkboxes = document.querySelectorAll(".chon-phieu");
+            var btnXacNhan = document.getElementById("btnXacNhan");
+            var khuVucTamTinh = document.getElementById("khuVucTamTinh");
+            var nhacTinhTien = document.getElementById("nhacTinhTien");
+            var triGiaInput = document.getElementById("triGiaDuKien");
+
+            function xoaTamTinh() {
+                if (khuVucTamTinh) khuVucTamTinh.classList.add("d-none");
+                if (btnXacNhan) btnXacNhan.disabled = true;
+                if (nhacTinhTien) nhacTinhTien.classList.remove("d-none");
+                if (triGiaInput) triGiaInput.value = "";
+            }
+
+            checkboxes.forEach(function (cb) {
+                cb.addEventListener("change", xoaTamTinh);
+            });
+
+            var daXacNhan = false;
+            var modalEl = document.getElementById("modalXacNhanHoaDon");
+            var modalNoiDung = document.getElementById("noiDungXacNhanHoaDon");
+            var btnDongY = document.getElementById("btnDongYXacNhanHD");
+            var modal = (modalEl && typeof bootstrap !== "undefined") ? new bootstrap.Modal(modalEl) : null;
+
+            var submitterDangCho = null;
+
+            if (form) {
+                form.addEventListener("submit", function (e) {
+                    var submitter = e.submitter;
+                    if (daXacNhan || !submitter || submitter.id !== "btnXacNhan") return;
+
+                    e.preventDefault();
+                    var noiDung = "Xác nhận lập hóa đơn thanh toán? Các phòng được chọn sẽ chuyển về trạng thái Trống.";
+                    if (typeof window.mh15MoXacNhan === "function") {
+                        window.mh15MoXacNhan("Xác nhận lập hóa đơn", noiDung, false, function () {
+                            daXacNhan = true;
+                            form.requestSubmit(submitter);
+                        });
+                    } else if (modal) {
+                        submitterDangCho = submitter;
+                        modalNoiDung.textContent = noiDung;
+                        modal.show();
+                    }
+                });
+            }
+
+            if (modalEl && btnDongY) {
+                modalEl.addEventListener("shown.bs.modal", function () {
+                    btnDongY.focus();
+                });
+                btnDongY.addEventListener("click", function () {
+                    var sub = submitterDangCho;
+                    submitterDangCho = null;
+                    modal.hide();
+                    if (sub && form) {
+                        daXacNhan = true;
+                        form.requestSubmit(sub);
+                    }
+                });
+            }
+        });
+    </script>
+}
