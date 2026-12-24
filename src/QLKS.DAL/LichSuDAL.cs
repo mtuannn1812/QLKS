@@ -2,7 +2,6 @@ using QLKS.DTO;
 
 namespace QLKS.DAL;
 
-/// <summary>Ghi các bảng lịch sử, luôn trong cùng giao dịch với thao tác chính (RB22, RB46).</summary>
 public class LichSuDAL
 {
     public void GhiLichSuTaiKhoan(int maTaiKhoan, string hanhDong, string? lyDo, string noiDung, int maNguoi, GiaoDich tx)
@@ -18,9 +17,11 @@ public class LichSuDAL
             VALUES (@maPhieu, @hanhDong, @lyDo, @noiDung, @maNguoi)
             """, new { maPhieu, hanhDong, lyDo, noiDung, maNguoi }, tx);
 
-    /// <summary>TODO [Tiến - MH10]: INSERT LICHSUQUYDINH (LoaiQuyDinh: LOAIPHONG/LOAIKHACH/THAMSO).</summary>
     public void GhiLichSuQuyDinh(string loaiQuyDinh, string doiTuong, string? noiDungCu, string noiDungMoi, int maNguoi, GiaoDich tx)
-        => throw new NotImplementedException("TODO [Tiến - MH10] LichSuDAL.GhiLichSuQuyDinh");
+        => DataProvider.ExecuteNonQuery(
+            @"INSERT INTO LICHSUQUYDINH (LoaiQuyDinh, DoiTuong, NoiDungCu, NoiDungMoi, MaNguoiThucHien)
+              VALUES (@loaiQuyDinh, @doiTuong, @noiDungCu, @noiDungMoi, @maNguoi)",
+            new { loaiQuyDinh, doiTuong, noiDungCu, noiDungMoi, maNguoi }, tx);
 
     /// <summary>Đọc lịch sử thao tác của phiếu, mới nhất trước.</summary>
     public System.Data.DataTable LayLichSuPhieu(int maPhieu)
