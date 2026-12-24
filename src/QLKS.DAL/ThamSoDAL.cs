@@ -3,7 +3,6 @@ using QLKS.DTO;
 
 namespace QLKS.DAL;
 
-/// <summary>Bảng THAMSO. Phần đọc đã làm sẵn; phần ghi: Lê Anh Tiến (MH12).</summary>
 public class ThamSoDAL
 {
     public decimal LayGiaTri(string ten, GiaoDich? tx = null)
@@ -24,7 +23,9 @@ public class ThamSoDAL
         }).ToList();
     }
 
-    /// <summary>TODO [Tiến - MH12]: UPDATE THAMSO SET GiaTri = @giaTri WHERE TenThamSo = @ten AND ChoPhepThayDoi = 1. Trả số dòng.</summary>
     public int CapNhatGiaTri(string ten, decimal giaTri, GiaoDich tx)
-        => throw new NotImplementedException("TODO [Tiến - MH12] ThamSoDAL.CapNhatGiaTri");
+        => DataProvider.ExecuteNonQuery(
+            "UPDATE THAMSO SET GiaTri = @giaTri WHERE TenThamSo = @ten AND ChoPhepThayDoi = 1",
+            new { ten, giaTri },
+            tx);
 }

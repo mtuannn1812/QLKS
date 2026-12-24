@@ -1,0 +1,45 @@
+@using System.Globalization
+@{
+    ViewData["Title"] = "Tỉ lệ phụ thu";
+    decimal tyLePhanTram = ViewBag.TyLePhanTram is decimal t ? t : 25m;
+    int soKhachBatDau = ViewBag.SoKhachBatDauPhuThu is int m ? m : 3;
+    decimal heSoNuocNgoai = ViewBag.HeSoKhachNuocNgoai is decimal k ? k : 1.5m;
+    var truongLoi = ViewBag.TruongLoi as string;
+}
+
+<h1 class="tieu-de">Tỉ lệ phụ thu</h1>
+<p class="dong-phu">Điều chỉnh tỉ lệ phụ thu khi phòng đạt ngưỡng phụ thu theo QĐ4 / QĐ6. Các tham số cố định chỉ hiển thị để tra cứu.</p>
+
+<div class="card" style="max-width: 640px;">
+    <div class="card-body p-4">
+        <form asp-controller="QuyDinh" asp-action="PhuThu" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label for="tyLePhanTram" class="form-label fw-semibold">
+                    Tỉ lệ phụ thu (%) <span class="bat-buoc">(*)</span>
+                </label>
+                <div class="input-group">
+                    <input id="tyLePhanTram" name="tyLePhanTram" type="number" min="0" max="999.99" step="0.01"
+                           value="@tyLePhanTram.ToString("0.##", CultureInfo.InvariantCulture)"
+                           class="form-control text-end @(truongLoi == "TyLePhuThu" ? "is-invalid" : "")" required />
+                    <span class="input-group-text">%</span>
+                </div>
+                <div class="form-text">Ví dụ: nhập 25 tương ứng hệ số phụ thu 0,25 (25%). Không được nhập số âm.</div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold text-muted">Số khách bắt đầu phụ thu (cố định)</label>
+                    <input type="text" class="form-control text-end" value="@soKhachBatDau khách" disabled />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold text-muted">Hệ số khách nước ngoài (cố định)</label>
+                    <input type="text" class="form-control text-end" value="@heSoNuocNgoai.ToString("0.##")" disabled />
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-chinh">Lưu thay đổi</button>
+        </form>
+    </div>
+</div>

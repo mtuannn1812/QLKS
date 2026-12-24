@@ -1,0 +1,134 @@
+@model List<LoaiKhachDTO>
+@{
+    ViewData["Title"] = "Quy định khách";
+    int soKhachToiDa = ViewBag.SoKhachToiDa is int n ? n : 3;
+    var truongLoi = ViewBag.TruongLoi as string;
+}
+
+<h1 class="tieu-de">Quy định khách</h1>
+<p class="dong-phu">Quản lý danh sách loại khách và số khách tối đa trong mỗi phòng theo QĐ2 / QĐ6.</p>
+
+<form asp-controller="QuyDinh" asp-action="Khach" method="post" id="formQuyDinhKhach">
+    @Html.AntiForgeryToken()
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row align-items-center g-3">
+                <div class="col-md-4">
+                    <label for="soKhachToiDa" class="form-label fw-semibold mb-0">
+                        Số khách tối đa mỗi phòng <span class="bat-buoc">(*)</span>
+                    </label>
+                    <div class="form-text">Giá trị nguyên từ 1 đến 3 khách.</div>
+                </div>
+                <div class="col-md-3">
+                    <input id="soKhachToiDa" name="soKhachToiDa" type="number" min="1" max="3" step="1"
+                           value="@soKhachToiDa"
+                           class="form-control text-end @(truongLoi == "SoKhachToiDa" ? "is-invalid" : "")" required />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle bang-du-lieu" id="bangLoaiKhach">
+            <thead>
+                <tr>
+                    <th class="cot-stt">STT</th>
+                    <th>Tên loại khách <span class="bat-buoc">(*)</span></th>
+                    <th class="text-center" style="width: 190px;">Áp dụng hệ số nước ngoài</th>
+                    <th class="text-center" style="width: 140px;">Đang áp dụng</th>
+                    <th class="text-center" style="width: 110px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    var item = Model[i];
+                    <tr>
+                        <td class="cot-stt">@(i + 1)</td>
+                        <td>
+                            <input type="hidden" name="ds[@i].MaLoaiKhach" value="@item.MaLoaiKhach" />
+                            <input type="text" name="ds[@i].TenLoaiKhach" value="@item.TenLoaiKhach"
+                                   class="form-control" maxlength="50" required />
+                        </td>
+                        <td class="text-center">
+                            <input type="checkbox" name="ds[@i].ApDungHeSo" value="true"
+                                   class="form-check-input" @(item.ApDungHeSo ? "checked" : "") />
+                            <input type="hidden" name="ds[@i].ApDungHeSo" value="false" />
+                        </td>
+                        <td class="text-center">
+                            <input type="checkbox" name="ds[@i].ConApDung" value="true"
+                                   class="form-check-input" @(item.ConApDung ? "checked" : "") />
+                            <input type="hidden" name="ds[@i].ConApDung" value="false" />
+                        </td>
+                        <td class="text-center">
+                            @if (item.MaLoaiKhach == 0)
+                            {
+                                <button type="button" class="btn btn-sm btn-phu btn-xoa-dong">Bỏ</button>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">Đã lưu</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex gap-2 mt-3">
+        <button type="button" class="btn btn-phu" id="btnThemLoaiKhach">+ Thêm loại khách</button>
+        <button type="submit" class="btn btn-chinh">Lưu thay đổi</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const tbody = document.querySelector('#bangLoaiKhach tbody');
+            const btnThem = document.getElementById('btnThemLoaiKhach');
+
+            function capNhatChiSo() {
+                const rows = tbody.querySelectorAll('tr');
+                rows.forEach((tr, idx) => {
+                    tr.querySelector('.cot-stt').textContent = idx + 1;
+                    tr.querySelectorAll('input[name]').forEach(inp => {
+                        inp.name = inp.name.replace(/ds\[\d+\]/, `ds[${idx}]`);
+                    });
+                });
+            }
+
+            btnThem.addEventListener('click', function () {
+                const idx = tbody.querySelectorAll('tr').length;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="cot-stt">${idx + 1}</td>
+                    <td>
+                        <input type="hidden" name="ds[${idx}].MaLoaiKhach" value="0" />
+                        <input type="text" name="ds[${idx}].TenLoaiKhach" value="" class="form-control" maxlength="50" required />
+                    </td>
+                    <td class="text-center">
+                        <input type="checkbox" name="ds[${idx}].ApDungHeSo" value="true" class="form-check-input" />
+                        <input type="hidden" name="ds[${idx}].ApDungHeSo" value="false" />
+                    </td>
+                    <td class="text-center">
+                        <input type="checkbox" name="ds[${idx}].ConApDung" value="true" class="form-check-input" checked />
+                        <input type="hidden" name="ds[${idx}].ConApDung" value="false" />
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-phu btn-xoa-dong">Bỏ</button>
+                    </td>`;
+                tbody.appendChild(tr);
+                tr.querySelector('input[type="text"]').focus();
+            });
+
+            tbody.addEventListener('click', function (e) {
+                if (e.target.classList.contains('btn-xoa-dong')) {
+                    e.target.closest('tr').remove();
+                    capNhatChiSo();
+                }
+            });
+        })();
+    </script>
+}
