@@ -1,0 +1,192 @@
+@model QLKS.Web.Models.DanhSachPhieuView
+@using System.Globalization
+@using QLKS.Web.Models
+@{
+    ViewData["Title"] = "Danh sách phiếu thuê";
+    var tc = Model.TieuChi;
+    var p = Model.ChiTiet;
+    var tuNgay = new NgayNhapView("TuNgay", "TuNgay", Model.TuNgayNhap, "Từ ngày");
+    var denNgay = new NgayNhapView("DenNgay", "DenNgay", Model.DenNgayNhap, "Đến ngày");
+    var boLoc = new Dictionary<string, string>();
+    if (!string.IsNullOrWhiteSpace(tc.SoPhieu)) boLoc["SoPhieu"] = tc.SoPhieu;
+    if (!string.IsNullOrWhiteSpace(tc.TenKhach)) boLoc["TenKhach"] = tc.TenKhach;
+    if (tc.MaPhong.HasValue) boLoc["MaPhong"] = tc.MaPhong.Value.ToString(CultureInfo.InvariantCulture);
+    if (tc.TrangThai.HasValue) boLoc["TrangThai"] = tc.TrangThai.Value.ToString(CultureInfo.InvariantCulture);
+    if (tc.TuNgay.HasValue) boLoc["TuNgay"] = tc.TuNgay.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+    if (tc.DenNgay.HasValue) boLoc["DenNgay"] = tc.DenNgay.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+    if (Model.DaTraCuu) boLoc["tim"] = "true";
+}
+<h1 class="tieu-de">Danh sách phiếu thuê</h1>
+<p class="dong-phu">Lọc phiếu và chọn số phiếu để xem khách lưu trú, lịch sử và thao tác.</p>
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<form asp-action="DanhSach" method="get" data-kiem-tra-nhap class="border bg-white p-3 mb-4 row g-3 mx-0">
+    <input type="hidden" name="tim" value="true" />
+    <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="SoPhieu">Số phiếu</label>
+        <input class="form-control" name="SoPhieu" id="SoPhieu" value="@tc.SoPhieu" maxlength="20"
+               pattern="([Pp][Tt])?[0-9]+" placeholder="Ví dụ PT000001"
+               title="Nhập chữ số, có thể thêm PT ở đầu" />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="MaPhong">Phòng</label>
+        <select class="form-select" name="MaPhong" id="MaPhong">
+            <option value="">Tất cả</option>
+            @foreach (var phong in Model.Phong)
+            {
+                <option value="@phong.MaPhong" selected="@(phong.MaPhong == tc.MaPhong)">@phong.TenPhong</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="TenKhach">Tên khách</label>
+        <input class="form-control" name="TenKhach" id="TenKhach" value="@tc.TenKhach" maxlength="100" />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="TrangThai">Trạng thái</label>
+        <select class="form-select" name="TrangThai" id="TrangThai">
+            <option value="">Tất cả</option>
+            @foreach (byte tt in new byte[] { 1, 2, 3 })
+            {
+                <option value="@tt" selected="@(tt == tc.TrangThai)">@DanhSachPhieuView.TenTrangThai(tt)</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="TuNgay">Từ ngày</label>
+        <partial name="_NgayNhap" model="tuNgay" />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="DenNgay">Đến ngày</label>
+        <partial name="_NgayNhap" model="denNgay" />
+    </div>
+    <div class="col-lg-6 align-self-end d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-chinh">Tra cứu</button>
+        <a asp-action="DanhSach" class="btn btn-phu">Xóa điều kiện</a>
+    </div>
+</form>
+
+@if (ViewData.ModelState.IsValid && Model.KetQua.Count == 0)
+{
+    <p class="border bg-white p-3">Không có phiếu thuê phù hợp.</p>
+}
+else if (Model.KetQua.Count > 0)
+{
+    <div class="table-responsive mb-4">
+        <table class="table table-bordered bang-du-lieu align-middle">
+            <caption class="caption-top">@Model.KetQua.Count phiếu thuê</caption>
+            <thead><tr><th scope="col">Số phiếu</th><th scope="col">Phòng</th><th scope="col">Ngày bắt đầu</th><th scope="col">Người lập</th><th scope="col">Trạng thái</th></tr></thead>
+            <tbody>
+            @foreach (var phieu in Model.KetQua)
+            {
+                var duongDanPhieu = new Dictionary<string, string>(boLoc)
+                {
+                    ["id"] = phieu.MaPhieuThue.ToString(CultureInfo.InvariantCulture)
+                };
+                <tr class="@(p?.MaPhieuThue == phieu.MaPhieuThue ? "table-primary" : null)">
+                    <td><a asp-action="DanhSach" asp-all-route-data="duongDanPhieu" asp-fragment="chi-tiet">@phieu.SoPhieu</a></td>
+                    <td>@phieu.TenPhong</td>
+                    <td>@phieu.NgayBatDauThue.ToString("dd/MM/yyyy")</td>
+                    <td>@phieu.TenNguoiLap</td>
+                    <td>@DanhSachPhieuView.TenTrangThai(phieu.TrangThai)</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (p is not null)
+{
+    <section id="chi-tiet" aria-labelledby="tieu-de-chi-tiet" class="bg-white border p-3">
+        <h2 id="tieu-de-chi-tiet" class="h5">Phiếu @p.SoPhieu · Phòng @p.TenPhong</h2>
+        <p class="text-muted">@DanhSachPhieuView.TenTrangThai(p.TrangThai) · Bắt đầu @p.NgayBatDauThue.ToString("dd/MM/yyyy")</p>
+        <h3 class="h6">Khách của phiếu</h3>
+        <div class="table-responsive">
+            <table class="table table-bordered bang-du-lieu">
+                <thead><tr><th scope="col" class="cot-stt">STT</th><th scope="col">Họ và tên</th><th scope="col">Loại khách</th><th scope="col">CMND</th><th scope="col">Địa chỉ</th></tr></thead>
+                <tbody>
+                @foreach (var k in p.DanhSachKhach)
+                {
+                    <tr><td class="cot-stt">@k.STT</td><td>@k.TenKhach</td><td>@k.TenLoaiKhach</td><td>@DanhSachPhieuView.CmndRutGon(k.CMND)</td><td>@k.DiaChi</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <h3 class="h6">Lịch sử thao tác</h3>
+        @if (Model.LichSu.Count == 0)
+        {
+            <p class="text-muted">Chưa có lịch sử thao tác.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered bang-du-lieu">
+                    <thead><tr><th scope="col">Thời điểm</th><th scope="col">Thao tác</th><th scope="col">Người thực hiện</th><th scope="col">Lý do</th><th scope="col">Chi tiết</th></tr></thead>
+                    <tbody>
+                    @foreach (var ls in Model.LichSu)
+                    {
+                        <tr>
+                            <td>@ls.ThoiDiem.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@DanhSachPhieuView.TenThaoTac(ls.HanhDong)</td>
+                            <td>@ls.NguoiThucHien</td>
+                            <td>@(ls.LyDo ?? "—")</td>
+                            <td><details><summary>Xem nội dung</summary>@foreach (var dong in ls.NoiDung.Split('\n')) { <div>@dong</div> }</details></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <div class="d-flex flex-wrap gap-2">
+            @if (Model.DuocSua)
+            {
+                if (p.TrangThai == 1)
+                {
+                    <a asp-action="CapNhat" asp-route-id="@p.MaPhieuThue" class="btn btn-chinh">Cập nhật</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-chinh" disabled>Cập nhật</button>
+                }
+            }
+            @if (Model.DuocHuy)
+            {
+                if (p.TrangThai == 1)
+                {
+                    <a asp-action="XacNhan" asp-route-id="@p.MaPhieuThue" class="btn btn-phu">Hủy phiếu</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-phu" disabled>Hủy phiếu</button>
+                }
+            }
+            @if (Model.DuocKhoiPhuc)
+            {
+                if (p.TrangThai == 3)
+                {
+                    <a asp-action="XacNhanKhoiPhuc" asp-route-id="@p.MaPhieuThue" class="btn btn-chinh">Khôi phục</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-phu" disabled>Khôi phục</button>
+                }
+            }
+            @if (Model.DuocThanhToan)
+            {
+                if (p.TrangThai == 1)
+                {
+                    <a asp-controller="HoaDon" asp-action="Lap" asp-route-maPhieu="@p.MaPhieuThue" class="btn btn-phu">Thanh toán</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-phu" disabled>Thanh toán</button>
+                }
+            }
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script src="~/js/lich-phieu-thue.js" asp-append-version="true"></script>
+    <script src="~/js/phieu-thue.js" asp-append-version="true"></script>
+}

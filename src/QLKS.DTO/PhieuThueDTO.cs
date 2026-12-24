@@ -11,6 +11,7 @@ public class PhieuThueDTO
     /// <summary>1 Đang thuê; 2 Đã thanh toán; 3 Đã hủy.</summary>
     public byte TrangThai { get; set; } = 1;
     public int MaNguoiLap { get; set; }
+    public string? TenNguoiLap { get; set; }
     public DateTime NgayLap { get; set; }
     /// <summary>rowversion, dùng cho cập nhật có điều kiện.</summary>
     public byte[]? PhienBan { get; set; }
