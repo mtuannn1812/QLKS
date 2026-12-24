@@ -106,8 +106,8 @@
                             }
                         </select>
                     </td>
-                    <td><input asp-for="Phieu.DanhSachKhach[i].CMND" data-truong="CMND" maxlength="20" inputmode="numeric" pattern="[0-9]{1,20}" class="form-control"
-                        aria-label="CMND" data-bat-buoc="Vui lòng nhập số CMND." required /></td>
+                    <td><input asp-for="Phieu.DanhSachKhach[i].CMND" data-truong="CMND" maxlength="20" pattern="[0-9A-Za-z]{1,20}" class="form-control"
+                        aria-label="CMND" data-bat-buoc="Vui lòng nhập số CMND hoặc hộ chiếu." required /></td>
                     <td><input asp-for="Phieu.DanhSachKhach[i].DiaChi" data-truong="DiaChi" maxlength="255" class="form-control" aria-label="Địa chỉ" data-bat-buoc="Vui lòng nhập địa chỉ." required /></td>
                     <td><button type="button" class="btn btn-phu btn-sm" data-bo-khach>Bỏ khách</button></td>
                 </tr>
@@ -147,8 +147,8 @@
                 }
             </select>
         </td>
-        <td><input data-truong="CMND" maxlength="20" inputmode="numeric" pattern="[0-9]{1,20}" class="form-control"
-                        aria-label="CMND" data-bat-buoc="Vui lòng nhập số CMND." required /></td>
+        <td><input data-truong="CMND" maxlength="20" pattern="[0-9A-Za-z]{1,20}" class="form-control"
+                        aria-label="CMND" data-bat-buoc="Vui lòng nhập số CMND hoặc hộ chiếu." required /></td>
         <td><input data-truong="DiaChi" maxlength="255" class="form-control" aria-label="Địa chỉ" data-bat-buoc="Vui lòng nhập địa chỉ." required /></td>
         <td><button type="button" class="btn btn-phu btn-sm" data-bo-khach>Bỏ khách</button></td>
     </tr>

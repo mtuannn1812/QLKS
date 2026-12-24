@@ -160,7 +160,7 @@
             }
             const cmnd = dong.querySelector("[data-truong='CMND']");
             if (!daGanLocCmnd.has(cmnd)) {
-                ganKiemTra(cmnd, "CMND chỉ nhận từ 1 đến 20 chữ số.", /[^0-9]/);
+                ganKiemTra(cmnd, "Số CMND hoặc hộ chiếu chỉ gồm chữ số và chữ cái không dấu.", /[^0-9A-Za-z]/);
                 daGanLocCmnd.add(cmnd);
             }
             dong.querySelector("[data-bo-khach]").disabled = danhSach.rows.length <= 1;
