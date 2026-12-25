@@ -1,0 +1,105 @@
+@model BaoCaoDTO?
+@{
+    ViewData["Title"] = "Báo cáo doanh thu tháng";
+    int thang = ViewBag.Thang is int t ? t : DateTime.Today.Month;
+    int nam = ViewBag.Nam is int n ? n : DateTime.Today.Year;
+    int namHienTai = ViewBag.NamHienTai is int nh ? nh : DateTime.Today.Year;
+    var truongLoi = ViewBag.TruongLoi as string;
+    bool coQuyenXuatExcel = ViewBag.CoQuyenXuatExcel is true;
+}
+
+<h1 class="tieu-de">Báo cáo doanh thu tháng</h1>
+<p class="dong-phu">Biểu mẫu BM5 – Tổng hợp doanh thu và tỷ lệ đóng góp theo từng loại phòng trong tháng (RB47).</p>
+
+@if (ViewBag.Loi is string loi)
+{
+    <div class="alert alert-danger" role="alert"><strong>Lỗi:</strong> @loi</div>
+}
+
+<form asp-controller="BaoCao" asp-action="Thang" method="get" class="border bg-white p-3 mb-4 row g-3 mx-0" novalidate>
+    <div class="col-sm-4 col-md-3">
+        <label for="thang" class="form-label fw-semibold">Tháng <span class="bat-buoc">(*)</span></label>
+        <select id="thang" name="thang" class="form-select @(truongLoi == "thang" ? "is-invalid" : "")" required>
+            @for (int m = 1; m <= 12; m++)
+            {
+                <option value="@m" selected="@(m == thang)">Tháng @m</option>
+            }
+        </select>
+    </div>
+
+    <div class="col-sm-4 col-md-3">
+        <label for="nam" class="form-label fw-semibold">Năm <span class="bat-buoc">(*)</span></label>
+        <input id="nam" name="nam" type="number" min="1900" max="@namHienTai" step="1"
+               value="@nam"
+               class="form-control so @(truongLoi == "nam" ? "is-invalid" : "")" required />
+    </div>
+
+    <div class="col-sm-4 col-md-6 align-self-end d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-chinh">Lập báo cáo</button>
+        <a asp-action="Thang" class="btn btn-phu">Tháng hiện tại</a>
+    </div>
+</form>
+
+@if (Model is not null)
+{
+    <section class="border bg-white p-3" aria-labelledby="tieu-de-bm5">
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+            <div>
+                <h2 id="tieu-de-bm5" class="h5 mb-1">Báo cáo doanh thu tháng @Model.Thang.ToString("D2")/@Model.Nam</h2>
+                @if (Model.TongDoanhThu == 0m)
+                {
+                    <p class="text-secondary mb-0">Kỳ báo cáo chưa phát sinh doanh thu. Các loại phòng có doanh thu 0 đồng và tỷ lệ 0,00%.</p>
+                }
+                else
+                {
+                    <p class="text-secondary mb-0">Tổng doanh thu kỳ báo cáo: <strong>@Model.TongDoanhThu.ToString("N0") đồng</strong>.</p>
+                }
+            </div>
+            @if (coQuyenXuatExcel)
+            {
+                <a asp-controller="BaoCao" asp-action="XuatExcel"
+                   asp-route-thang="@Model.Thang" asp-route-nam="@Model.Nam"
+                   class="btn btn-phu">Xuất Excel (.xlsx)</a>
+            }
+        </div>
+
+        @if (Model.DanhSachDong.Count == 0)
+        {
+            <p class="text-secondary mb-0">Chưa có loại phòng nào trong hệ thống.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle bang-du-lieu mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="cot-stt">STT</th>
+                            <th scope="col">Loại phòng</th>
+                            <th scope="col" class="so">Doanh thu</th>
+                            <th scope="col" class="so">Tỷ lệ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.DanhSachDong.Count; i++)
+                        {
+                            var dong = Model.DanhSachDong[i];
+                            <tr>
+                                <td class="cot-stt">@(i + 1)</td>
+                                <td class="fw-semibold">@dong.TenLoaiPhong</td>
+                                <td class="so">@dong.DoanhThu.ToString("N0") đồng</td>
+                                <td class="so">@dong.TyLe.ToString("N2")%</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light fw-bold">
+                            <td colspan="2" class="text-end">Tổng doanh thu</td>
+                            <td class="so">@Model.TongDoanhThu.ToString("N0") đồng</td>
+                            <td class="so">@((Model.TongDoanhThu > 0m ? 100m : 0m).ToString("N2"))%</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    </section>
+}
