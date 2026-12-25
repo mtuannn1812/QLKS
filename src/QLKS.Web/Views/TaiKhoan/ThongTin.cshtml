@@ -1,0 +1,105 @@
+@model TaiKhoanDTO
+@{
+    bool cheDoSua = ViewBag.CheDoSua is true;
+    ViewData["Title"] = cheDoSua ? "Cập nhật tài khoản" : "Tạo tài khoản mới";
+    var loi = ViewBag.Loi as string;
+    var truongLoi = ViewBag.TruongLoi as string;
+    var pbBase64 = Model.PhienBan is null ? "" : Convert.ToBase64String(Model.PhienBan);
+}
+
+<h1 class="tieu-de">@ViewData["Title"]</h1>
+<p class="dong-phu">
+    MH14 – Biểu mẫu BMBS01 (@(cheDoSua ? "UC09.3 – Tên đăng nhập chỉ đọc; không hiển thị mật khẩu" : "UC09.2 – Nhập thông tin tài khoản và mật khẩu ban đầu")).
+</p>
+
+@if (!string.IsNullOrWhiteSpace(loi))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <strong>Lỗi:</strong> @loi
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header fw-semibold">Thông tin tài khoản</div>
+    <form asp-controller="TaiKhoan" asp-action="@(cheDoSua ? "Sua" : "ThongTin")" method="post" novalidate>
+        @Html.AntiForgeryToken()
+        @if (cheDoSua)
+        {
+            <input type="hidden" name="maTaiKhoan" value="@Model.MaTaiKhoan" />
+            <input type="hidden" name="trangThai" value="@Model.TrangThai" />
+            <input type="hidden" name="phienBan" value="@pbBase64" />
+        }
+
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="tenDangNhap" class="form-label fw-semibold">
+                        Tên đăng nhập @if (!cheDoSua) { <span class="bat-buoc">(*)</span> }
+                    </label>
+                    <input id="tenDangNhap" name="tenDangNhap" maxlength="50" value="@Model.TenDangNhap"
+                           class="form-control @(cheDoSua ? "bg-light" : "") @(truongLoi == "TenDangNhap" ? "is-invalid" : "")"
+                           readonly="@(cheDoSua ? "readonly" : null)"
+                           tabindex="@(cheDoSua ? "-1" : null)"
+                           autofocus="@(cheDoSua ? null : "autofocus")"
+                           placeholder="Ví dụ: le_tan_02 (không dấu, không khoảng trắng)" />
+                </div>
+                <div class="col-md-6">
+                    <label for="hoTen" class="form-label fw-semibold">Họ tên <span class="bat-buoc">(*)</span></label>
+                    <input id="hoTen" name="hoTen" maxlength="100" value="@Model.HoTen"
+                           class="form-control @(truongLoi == "HoTen" ? "is-invalid" : "")"
+                           autofocus="@(cheDoSua ? "autofocus" : null)"
+                           placeholder="Nhập họ và tên người sử dụng" />
+                </div>
+                <div class="col-md-6">
+                    <label for="maVaiTro" class="form-label fw-semibold">Vai trò <span class="bat-buoc">(*)</span></label>
+                    <select id="maVaiTro" name="maVaiTro" class="form-select @(truongLoi == "MaVaiTro" ? "is-invalid" : "")">
+                        <option value="1" selected="@(Model.MaVaiTro == 1)">Quản lý</option>
+                        <option value="2" selected="@(Model.MaVaiTro == 2)">Lễ tân</option>
+                    </select>
+                </div>
+
+                @if (cheDoSua)
+                {
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Trạng thái</label>
+                        <div class="form-control bg-light">
+                            @if (Model.TrangThai == 1)
+                            {
+                                <span class="tt-trong">Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="tt-dathue">Khóa</span>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="col-md-6">
+                        <div class="form-text mt-md-4 pt-md-2">
+                            Mật khẩu được băm bằng PBKDF2-SHA256 kèm muối ngẫu nhiên trước khi lưu vào CSDL.
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="matKhau" class="form-label fw-semibold">Mật khẩu <span class="bat-buoc">(*)</span></label>
+                        <input id="matKhau" name="matKhau" type="password" autocomplete="new-password"
+                               class="form-control @(truongLoi == "MatKhau" ? "is-invalid" : "")"
+                               placeholder="Tối thiểu 6 ký tự" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="xacNhanMatKhau" class="form-label fw-semibold">Xác nhận mật khẩu <span class="bat-buoc">(*)</span></label>
+                        <input id="xacNhanMatKhau" name="xacNhanMatKhau" type="password" autocomplete="new-password"
+                               class="form-control @(truongLoi == "XacNhanMatKhau" ? "is-invalid" : "")"
+                               placeholder="Nhập lại mật khẩu" />
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="card-footer d-flex gap-2">
+            <button type="submit" class="btn btn-chinh">Lưu</button>
+            <a href="@Url.Action("Index", "TaiKhoan")" class="btn btn-phu">Hủy bỏ</a>
+        </div>
+    </form>
+</div>
