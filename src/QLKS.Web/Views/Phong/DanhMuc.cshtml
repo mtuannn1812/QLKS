@@ -1,0 +1,137 @@
+@model List<PhongDTO>
+@{
+    ViewData["Title"] = "Danh mục phòng";
+    var dsLoaiPhong = ViewBag.LoaiPhong as List<LoaiPhongDTO> ?? new List<LoaiPhongDTO>();
+    var phongMoi = ViewBag.PhongMoi as PhongDTO ?? new PhongDTO();
+    var truongLoi = ViewBag.TruongLoi as string;
+    var loaiChon = dsLoaiPhong.FirstOrDefault(x => x.MaLoaiPhong == phongMoi.MaLoaiPhong);
+    var donGiaHienThi = loaiChon is not null ? $"{loaiChon.DonGia:N0} đồng" : "—";
+}
+
+<h1 class="tieu-de">Danh mục phòng</h1>
+<p class="dong-phu">Lập danh mục phòng (BM1). Phòng mới được tạo với tình trạng Trống và thuộc loại phòng đang áp dụng (QĐ1).</p>
+
+@if (ViewBag.Loi is string loi)
+{
+    <div class="alert alert-danger" role="alert"><strong>Lỗi:</strong> @loi</div>
+}
+
+<section class="border bg-white p-3 mb-4" aria-labelledby="tieu-de-them-phong">
+    <h2 id="tieu-de-them-phong" class="h5 mb-3">Thêm phòng mới</h2>
+
+    @if (dsLoaiPhong.Count == 0 && ViewBag.Loi is null)
+    {
+        <div class="alert alert-warning mb-3" role="alert">
+            Hiện chưa có loại phòng nào đang áp dụng. Vui lòng kiểm tra mục Quy định loại phòng trước khi thêm phòng.
+        </div>
+    }
+
+    <form asp-controller="Phong" asp-action="DanhMuc" method="post" class="row g-3" novalidate>
+        <div class="col-md-3">
+            <label for="TenPhong" class="form-label fw-semibold">Tên phòng <span class="bat-buoc">(*)</span></label>
+            <input id="TenPhong" name="TenPhong" type="text"
+                   value="@phongMoi.TenPhong" maxlength="50" placeholder="Ví dụ: 101"
+                   class="form-control @(truongLoi == "TenPhong" ? "is-invalid" : "")"
+                   autofocus="@(truongLoi is null or "TenPhong")" required />
+        </div>
+
+        <div class="col-md-3">
+            <label for="MaLoaiPhong" class="form-label fw-semibold">Loại phòng <span class="bat-buoc">(*)</span></label>
+            <select id="MaLoaiPhong" name="MaLoaiPhong"
+                    class="form-select @(truongLoi == "MaLoaiPhong" ? "is-invalid" : "")"
+                    autofocus="@(truongLoi == "MaLoaiPhong")" required>
+                <option value="">-- Chọn loại phòng --</option>
+                @foreach (var lp in dsLoaiPhong)
+                {
+                    <option value="@lp.MaLoaiPhong"
+                            data-dongia="@($"{lp.DonGia:N0} đồng")"
+                            selected="@(lp.MaLoaiPhong == phongMoi.MaLoaiPhong)">
+                        Loại @lp.TenLoaiPhong – @lp.DonGia.ToString("N0") đồng
+                    </option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label for="DonGiaHienHanh" class="form-label fw-semibold">Đơn giá</label>
+            <input id="DonGiaHienHanh" type="text" class="form-control so" value="@donGiaHienThi" readonly tabindex="-1" />
+        </div>
+
+        <div class="col-md-4">
+            <label for="GhiChu" class="form-label fw-semibold">Ghi chú</label>
+            <input id="GhiChu" name="GhiChu" type="text"
+                   value="@phongMoi.GhiChu" maxlength="255" placeholder="Ví dụ: Tầng 1"
+                   class="form-control @(truongLoi == "GhiChu" ? "is-invalid" : "")"
+                   autofocus="@(truongLoi == "GhiChu")" />
+        </div>
+
+        <div class="col-12 d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-chinh" disabled="@(dsLoaiPhong.Count == 0)">Thêm phòng</button>
+            <a asp-action="DanhMuc" class="btn btn-phu">Làm mới</a>
+        </div>
+    </form>
+</section>
+
+@if (Model.Count == 0 && ViewBag.Loi is null)
+{
+    <p class="border bg-white p-3 text-secondary">Chưa có phòng nào trong danh mục.</p>
+}
+else if (Model.Count > 0)
+{
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle bang-du-lieu">
+            <caption class="caption-top">Danh sách phòng hiện có: @Model.Count phòng</caption>
+            <thead>
+                <tr>
+                    <th scope="col" class="cot-stt">STT</th>
+                    <th scope="col">Phòng</th>
+                    <th scope="col">Loại phòng</th>
+                    <th scope="col" class="so">Đơn giá</th>
+                    <th scope="col">Ghi chú</th>
+                    <th scope="col">Tình trạng</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    var p = Model[i];
+                    <tr>
+                        <td class="cot-stt">@(i + 1)</td>
+                        <td class="fw-semibold">@p.TenPhong</td>
+                        <td>@p.TenLoaiPhong</td>
+                        <td class="so">@(p.DonGia.HasValue ? $"{p.DonGia.Value:N0} đồng" : "—")</td>
+                        <td>@(string.IsNullOrWhiteSpace(p.GhiChu) ? "—" : p.GhiChu)</td>
+                        <td>
+                            @if (p.TinhTrang == 0)
+                            {
+                                <span class="tt-trong">Trống</span>
+                            }
+                            else
+                            {
+                                <span class="tt-dathue">Đã thuê</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var chonLoai = document.getElementById("MaLoaiPhong");
+            var oDonGia = document.getElementById("DonGiaHienHanh");
+            if (!chonLoai || !oDonGia) return;
+
+            function capNhatDonGia() {
+                var opt = chonLoai.options[chonLoai.selectedIndex];
+                oDonGia.value = (opt && opt.dataset.dongia) ? opt.dataset.dongia : "—";
+            }
+
+            chonLoai.addEventListener("change", capNhatDonGia);
+            capNhatDonGia();
+        })();
+    </script>
+}
