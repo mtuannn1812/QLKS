@@ -91,7 +91,7 @@ public class PhongController : Controller
         catch (ArgumentOutOfRangeException ex)
         {
             ViewBag.CoLoi = true;
-            ViewBag.Loi = ex.Message;
+            ViewBag.Loi = LayThongBaoSach(ex.Message);
             try { ViewBag.LoaiPhong = quyDinhBus.LayTatCaLoaiPhong(); }
             catch (DbException) { ViewBag.LoaiPhong = new List<LoaiPhongDTO>(); }
             return View(new List<PhongDTO>());
@@ -103,5 +103,11 @@ public class PhongController : Controller
             ViewBag.LoaiPhong = new List<LoaiPhongDTO>();
             return View(new List<PhongDTO>());
         }
+    }
+
+    private static string LayThongBaoSach(string thongBao)
+    {
+        int viTri = thongBao.IndexOf(" (Parameter '", StringComparison.Ordinal);
+        return viTri > 0 ? thongBao[..viTri] : thongBao;
     }
 }
