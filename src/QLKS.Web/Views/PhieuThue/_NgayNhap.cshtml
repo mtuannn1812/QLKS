@@ -1,0 +1,27 @@
+@model QLKS.Web.Models.NgayNhapView
+<div class="input-group position-relative" data-nhap-ngay>
+    <input type="text" class="form-control" id="@Model.Id" name="@Model.Ten" value="@Model.GiaTri"
+           placeholder="dd/MM/yyyy" title="Định dạng dd/MM/yyyy" maxlength="10"
+           pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" required="@Model.BatBuoc" autocomplete="off"
+           data-bat-buoc="Vui lòng nhập ngày bắt đầu." data-ngay-van-ban />
+    <button type="button" class="btn btn-phu d-none" aria-label="Mở lịch – @Model.Nhan"
+            aria-haspopup="dialog" aria-controls="@(Model.Id)-lich" data-mo-lich>Lịch</button>
+</div>
+<dialog id="@(Model.Id)-lich" class="border rounded-3 shadow bg-white p-3"
+        aria-labelledby="@(Model.Id)-thang" data-lich-ngay data-ngay-toi-da="@Model.NgayToiDa">
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="Tháng trước" data-thang-truoc>‹</button>
+        <h2 class="h6 mb-0" id="@(Model.Id)-thang" data-ten-thang aria-live="polite"></h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="Tháng sau" data-thang-sau>›</button>
+    </div>
+    <table class="table table-sm text-center mb-2">
+        <thead>
+            <tr><th scope="col">T2</th><th scope="col">T3</th><th scope="col">T4</th><th scope="col">T5</th><th scope="col">T6</th><th scope="col">T7</th><th scope="col">CN</th></tr>
+        </thead>
+        <tbody data-cac-ngay></tbody>
+    </table>
+    <div class="d-flex justify-content-between gap-2">
+        <button type="button" class="btn btn-phu btn-sm" data-hom-nay>Hôm nay</button>
+        <button type="button" class="btn btn-phu btn-sm" data-dong-lich>Đóng lịch</button>
+    </div>
+</dialog>

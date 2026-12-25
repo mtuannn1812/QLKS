@@ -40,6 +40,17 @@ thamSo["TyLePhuThu"] = 0.0003m;
 var ctLe = new CTHoaDonDTO { DonGia = 5000m, SoNgayThue = 1, SoKhach = 3, CoKhachNuocNgoai = false }; // 5000 × 1,0003 = 5001,5
 KiemTra("TT06 5.001,5 làm tròn thành 5.002", tinhTien.TinhThanhTien(ctLe), 5002m);
 
+// PT01-PT02: số giấy tờ của khách; P1234567 là hộ chiếu của khách nước ngoài trong database/03_demo_data.sql
+KetQua KiemTraGiayTo(string so) => new PhieuThueBUS(PhienLamViec.ChuaDangNhap).KiemTraPhieu(new PhieuThueDTO
+{
+    MaPhong = 1,
+    NgayBatDauThue = DateTime.Today,
+    DanhSachKhach = new() { new() { TenKhach = "John Smith", MaLoaiKhach = 2, CMND = so, DiaChi = "London" } }
+});
+KiemTra("PT01 Hộ chiếu có chữ cái", KiemTraGiayTo("P1234567").ThanhCong, true);
+KiemTra("PT01 CMND 12 chữ số", KiemTraGiayTo("079201000123").ThanhCong, true);
+KiemTra("PT02 Ký tự khác chữ và số bị từ chối", KiemTraGiayTo("P123-4567").ThanhCong, false);
+
 // MK01-MK02: băm mật khẩu
 var muoi = MatKhauHelper.TaoMuoi();
 var hash = MatKhauHelper.Bam("matkhau123", muoi);
