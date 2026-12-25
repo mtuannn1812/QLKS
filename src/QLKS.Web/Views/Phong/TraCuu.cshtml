@@ -1,0 +1,103 @@
+@model List<PhongDTO>
+@{
+    ViewData["Title"] = "Tra cứu phòng";
+    var dsLoaiPhong = ViewBag.LoaiPhong as List<LoaiPhongDTO> ?? new List<LoaiPhongDTO>();
+    var tenPhong = ViewBag.TenPhong as string;
+    int? maLoaiPhong = ViewBag.MaLoaiPhong as int?;
+    byte? tinhTrang = ViewBag.TinhTrang as byte?;
+    bool coLoi = ViewBag.CoLoi is true;
+    bool daLoc = ViewBag.DaLoc is true;
+}
+
+<h1 class="tieu-de">Tra cứu phòng</h1>
+<p class="dong-phu">Tìm kiếm phòng kết hợp nhiều tiêu chí (AND): tên phòng chứa chuỗi (không phân biệt hoa thường), loại phòng và tình trạng.</p>
+
+@if (coLoi && ViewBag.Loi is string loi)
+{
+    <div class="alert alert-danger" role="alert"><strong>Lỗi:</strong> @loi</div>
+}
+
+<form asp-controller="Phong" asp-action="TraCuu" method="get" class="border bg-white p-3 mb-4 row g-3 mx-0">
+    <div class="col-sm-6 col-lg-3">
+        <label for="tenPhong" class="form-label fw-semibold">Tên phòng</label>
+        <input id="tenPhong" name="tenPhong" type="text"
+               value="@tenPhong" maxlength="50"
+               placeholder="Nhập tên phòng cần tìm"
+               class="form-control" />
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <label for="maLoaiPhong" class="form-label fw-semibold">Loại phòng</label>
+        <select id="maLoaiPhong" name="maLoaiPhong" class="form-select">
+            <option value="">Tất cả</option>
+            @foreach (var lp in dsLoaiPhong)
+            {
+                <option value="@lp.MaLoaiPhong" selected="@(lp.MaLoaiPhong == maLoaiPhong)">
+                    Loại @lp.TenLoaiPhong – @lp.DonGia.ToString("N0") đồng@(lp.ConApDung ? "" : " (ngừng áp dụng)")
+                </option>
+            }
+        </select>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <label for="tinhTrang" class="form-label fw-semibold">Tình trạng</label>
+        <select id="tinhTrang" name="tinhTrang" class="form-select">
+            <option value="">Tất cả</option>
+            <option value="0" selected="@(tinhTrang == 0)">Trống</option>
+            <option value="1" selected="@(tinhTrang == 1)">Đã thuê</option>
+        </select>
+    </div>
+
+    <div class="col-sm-6 col-lg-3 align-self-end d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-chinh">Tra cứu</button>
+        <a asp-action="TraCuu" class="btn btn-phu">Xóa điều kiện</a>
+    </div>
+</form>
+
+@if (!coLoi && Model.Count == 0)
+{
+    <p class="border bg-white p-3 text-secondary">
+        @(daLoc ? "Không tìm thấy phòng phù hợp với tiêu chí đã chọn." : "Chưa có phòng nào trong hệ thống.")
+    </p>
+}
+else if (!coLoi && Model.Count > 0)
+{
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle bang-du-lieu">
+            <caption class="caption-top">Tìm thấy @Model.Count phòng</caption>
+            <thead>
+                <tr>
+                    <th scope="col" class="cot-stt">STT</th>
+                    <th scope="col">Phòng</th>
+                    <th scope="col">Loại phòng</th>
+                    <th scope="col" class="so">Đơn giá</th>
+                    <th scope="col">Ghi chú</th>
+                    <th scope="col">Tình trạng</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    var p = Model[i];
+                    <tr>
+                        <td class="cot-stt">@(i + 1)</td>
+                        <td class="fw-semibold">@p.TenPhong</td>
+                        <td>@p.TenLoaiPhong</td>
+                        <td class="so">@(p.DonGia.HasValue ? $"{p.DonGia.Value:N0} đồng" : "—")</td>
+                        <td>@(string.IsNullOrWhiteSpace(p.GhiChu) ? "—" : p.GhiChu)</td>
+                        <td>
+                            @if (p.TinhTrang == 0)
+                            {
+                                <span class="tt-trong">Trống</span>
+                            }
+                            else
+                            {
+                                <span class="tt-dathue">Đã thuê</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
