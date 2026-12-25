@@ -1,17 +1,130 @@
 @*
-    MH15 - Hộp thông báo (bản tối thiểu). Phụ trách nâng cấp: Trần Đăng Quân.
-    Cách dùng trong controller sau khi gọi BUS:
+    MH15 - Hộp thông báo dùng chung (mục 3.4.3, slide Ch5 mục 9.5.4). Phụ trách: Trần Đăng Quân.
+    Cách dùng trong controller sau khi gọi BUS (tương thích ngược 100%):
         TempData["ThongBao"] = kq.ThongBao;
-        TempData["LoaiThongBao"] = kq.ThanhCong ? "thanhcong" : "loi";
-    Màu luôn đi kèm chữ (quy ước 3.4.3): xanh lá = thành công, đỏ = lỗi.
+        TempData["LoaiThongBao"] = kq.ThanhCong ? "thanhcong" : "loi"; // hỗ trợ: thanhcong, loi, canhbao, thongtin
+        TempData["ChiTietThongBao"] = "..."; // tùy chọn: hướng dẫn khắc phục bổ sung
+    Hộp thoại xác nhận dùng chung:
+        Gắn data-xac-nhan="Nội dung hỏi" lên thẻ <form> hoặc <button type="submit">.
+        Với thao tác không hoàn tác được, gắn thêm data-xac-nhan-nguy-hiem="true" để đặt nút mặc định là "Không".
 *@
 @if (TempData["ThongBao"] is string tb && !string.IsNullOrWhiteSpace(tb))
 {
-    var loai = TempData["LoaiThongBao"] as string;
-    var lop = loai == "thanhcong" ? "alert-success" : loai == "loi" ? "alert-danger" : "alert-info";
-    var nhan = loai == "thanhcong" ? "Thành công:" : loai == "loi" ? "Lỗi:" : "Thông báo:";
-    <div class="alert @lop alert-dismissible fade show" role="alert">
-        <strong>@nhan</strong> @tb
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    var loai = (TempData["LoaiThongBao"] as string)?.Trim().ToLowerInvariant();
+    var (lop, bieuTuong, nhan) = loai switch
+    {
+        "thanhcong" => ("alert-success", "✓", "Thành công:"),
+        "loi"       => ("alert-danger",  "✕", "Lỗi:"),
+        "canhbao"   => ("alert-warning", "!", "Cảnh báo:"),
+        _           => ("alert-info",    "i", "Thông báo:")
+    };
+    var chiTiet = TempData["ChiTietThongBao"] as string;
+    <div class="alert @lop alert-dismissible fade show d-flex align-items-start gap-2" role="alert" aria-live="polite">
+        <span class="badge text-bg-dark rounded-circle flex-shrink-0 mt-1" aria-hidden="true">@bieuTuong</span>
+        <div class="flex-grow-1">
+            <strong>@nhan</strong> @tb
+            @if (!string.IsNullOrWhiteSpace(chiTiet))
+            {
+                <div class="small mt-1">@chiTiet</div>
+            }
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
     </div>
 }
+
+<div class="modal fade" id="mh15XacNhanModal" tabindex="-1" aria-labelledby="mh15XacNhanTieuDe" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="mh15XacNhanTieuDe">Xác nhận thao tác</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body d-flex align-items-start gap-2">
+                <span class="badge text-bg-secondary rounded-circle flex-shrink-0 mt-1" id="mh15XacNhanBieuTuong" aria-hidden="true">?</span>
+                <p class="mb-0" id="mh15XacNhanNoiDung"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-chinh" id="mh15NutCo">Có</button>
+                <button type="button" class="btn btn-phu" id="mh15NutKhong" data-bs-dismiss="modal">Không</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var modalEl = document.getElementById("mh15XacNhanModal");
+        if (!modalEl || typeof bootstrap === "undefined") return;
+
+        var modal = new bootstrap.Modal(modalEl);
+        var tieuDeEl = document.getElementById("mh15XacNhanTieuDe");
+        var noiDungEl = document.getElementById("mh15XacNhanNoiDung");
+        var bieuTuongEl = document.getElementById("mh15XacNhanBieuTuong");
+        var nutCo = document.getElementById("mh15NutCo");
+        var nutKhong = document.getElementById("mh15NutKhong");
+
+        var hanhDongCho = null;
+        var nguyHiemHienTai = false;
+
+        function moXacNhan(tieuDe, noiDung, nguyHiem, onDongY) {
+            tieuDeEl.textContent = tieuDe || "Xác nhận thao tác";
+            noiDungEl.textContent = noiDung || "Bạn có chắc muốn thực hiện thao tác này?";
+            nguyHiemHienTai = !!nguyHiem;
+            hanhDongCho = onDongY;
+
+            bieuTuongEl.textContent = nguyHiemHienTai ? "!" : "?";
+            bieuTuongEl.className = nguyHiemHienTai
+                ? "badge text-bg-warning rounded-circle flex-shrink-0 mt-1"
+                : "badge text-bg-secondary rounded-circle flex-shrink-0 mt-1";
+
+            // Thao tác không hoàn tác được đặt nút mặc định là "Không" (slide Ch5 mục 9.5.4)
+            if (nguyHiemHienTai) {
+                nutCo.className = "btn btn-phu";
+                nutKhong.className = "btn btn-chinh";
+            } else {
+                nutCo.className = "btn btn-chinh";
+                nutKhong.className = "btn btn-phu";
+            }
+            modal.show();
+        }
+
+        modalEl.addEventListener("shown.bs.modal", function () {
+            (nguyHiemHienTai ? nutKhong : nutCo).focus();
+        });
+
+        modalEl.addEventListener("hidden.bs.modal", function () {
+            hanhDongCho = null;
+        });
+
+        nutCo.addEventListener("click", function () {
+            var fn = hanhDongCho;
+            hanhDongCho = null;
+            modal.hide();
+            if (typeof fn === "function") fn();
+        });
+
+        document.addEventListener("submit", function (e) {
+            var form = e.target;
+            if (!(form instanceof HTMLFormElement) || form.dataset.mh15DaXacNhan === "true") return;
+
+            var submitter = e.submitter;
+            var noiDung = (submitter && submitter.dataset.xacNhan) || form.dataset.xacNhan;
+            if (!noiDung) return;
+
+            e.preventDefault();
+            var tieuDe = (submitter && submitter.dataset.xacNhanTieuDe) || form.dataset.xacNhanTieuDe || "Xác nhận thao tác";
+            var nguyHiem = ((submitter && submitter.dataset.xacNhanNguyHiem) || form.dataset.xacNhanNguyHiem) === "true";
+
+            moXacNhan(tieuDe, noiDung, nguyHiem, function () {
+                form.dataset.mh15DaXacNhan = "true";
+                if (submitter && typeof form.requestSubmit === "function") {
+                    form.requestSubmit(submitter);
+                } else {
+                    form.submit();
+                }
+            });
+        });
+
+        window.mh15MoXacNhan = moXacNhan;
+    });
+</script>
