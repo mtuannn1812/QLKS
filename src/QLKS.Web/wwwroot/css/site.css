@@ -6,8 +6,9 @@ main { flex: 1; }
 .thanh-menu { background: #1f2328; }
 .thanh-trang-thai { border-top: 1px solid #d6d9de; background: #f0f0f0; font-size: .85rem; padding: .35rem 0; color: #333; }
 
-.tieu-de { font-size: 1.9rem; font-weight: 700; margin-bottom: .2rem; }
+.tieu-de { font-size: 1.9rem; font-weight: 700; margin-bottom: 1rem; }
 .dong-phu { color: #6b6f76; margin-bottom: 1.25rem; }
+.tieu-de + .dong-phu { margin-top: -.8rem; }            /* có dòng phụ thì nằm sát tiêu đề */
 .bat-buoc { color: #b42318; font-weight: 600; }            /* trường bắt buộc (*) */
 
 /* Nút: chính màu đậm, phụ viền mỏng; nút bị tắt nền xám nhạt, chữ xám vẫn đọc được */

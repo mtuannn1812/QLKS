@@ -166,7 +166,7 @@ public class TaiKhoanBUS
         if (tk.PhienBan is null || tk.PhienBan.Length == 0)
             return KetQua.Loi("Thiếu thông tin phiên bản dữ liệu. Vui lòng tải lại trang.");
         if (tk.MaTaiKhoan == _phien.MaTaiKhoan && tk.MaVaiTro != 1)
-            return KetQua.Loi("Bạn không thể tự hạ quyền Quản lý của chính mình (QĐBS01).", "MaVaiTro");
+            return KetQua.Loi("Bạn không thể tự hạ quyền Quản lý của chính mình.", "MaVaiTro");
 
         try
         {
@@ -179,7 +179,7 @@ public class TaiKhoanBUS
                 return KetQua.Loi("Không tìm thấy tài khoản cần cập nhật.");
 
             if (cu.MaVaiTro == 1 && cu.TrangThai == 1 && tk.MaVaiTro != 1 && _dal.DemQuanLyHoatDong(tx) <= 1)
-                return KetQua.Loi("Không thể hạ quyền Quản lý hoạt động cuối cùng của hệ thống (RB04).", "MaVaiTro");
+                return KetQua.Loi("Không thể hạ quyền Quản lý hoạt động cuối cùng của hệ thống.", "MaVaiTro");
 
             var dtoCapNhat = new TaiKhoanDTO
             {
@@ -227,7 +227,7 @@ public class TaiKhoanBUS
         if (pb is null || pb.Length == 0)
             return KetQua.Loi("Thiếu thông tin phiên bản dữ liệu. Vui lòng tải lại trang.");
         if (ma == _phien.MaTaiKhoan)
-            return KetQua.Loi("Bạn không thể tự khóa tài khoản đang đăng nhập của chính mình (QĐBS01).");
+            return KetQua.Loi("Bạn không thể tự khóa tài khoản đang đăng nhập của chính mình.");
 
         try
         {
@@ -241,7 +241,7 @@ public class TaiKhoanBUS
             if (cu.TrangThai != 1)
                 return KetQua.Loi($"Tài khoản '{cu.TenDangNhap}' không còn ở trạng thái Hoạt động. Vui lòng tải lại danh sách.");
             if (cu.MaVaiTro == 1 && _dal.DemQuanLyHoatDong(tx) <= 1)
-                return KetQua.Loi("Không thể khóa Quản lý hoạt động cuối cùng của hệ thống (RB04).");
+                return KetQua.Loi("Không thể khóa Quản lý hoạt động cuối cùng của hệ thống.");
 
             int soDong = _dal.CapNhatTrangThai(ma, 1, 0, pb, tx);
             if (soDong == 0)

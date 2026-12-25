@@ -10,14 +10,13 @@
 }
 
 <h1 class="tieu-de">Tra cứu phòng</h1>
-<p class="dong-phu">Tìm kiếm phòng kết hợp nhiều tiêu chí (AND): tên phòng chứa chuỗi (không phân biệt hoa thường), loại phòng và tình trạng.</p>
 
 @if (coLoi && ViewBag.Loi is string loi)
 {
     <div class="alert alert-danger" role="alert"><strong>Lỗi:</strong> @loi</div>
 }
 
-<form asp-controller="Phong" asp-action="TraCuu" method="get" class="border bg-white p-3 mb-4 row g-3 mx-0">
+<form asp-controller="Phong" asp-action="TraCuu" method="get" class="border bg-white p-3 mb-4 row g-3 mx-0 mt-0">
     <div class="col-sm-6 col-lg-3">
         <label for="tenPhong" class="form-label fw-semibold">Tên phòng</label>
         <input id="tenPhong" name="tenPhong" type="text"
