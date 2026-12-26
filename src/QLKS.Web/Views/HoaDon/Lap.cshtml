@@ -167,8 +167,8 @@
                 <p class="mb-0" id="noiDungXacNhanHoaDon"></p>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-chinh" id="btnDongYXacNhanHD">Có</button>
-                <button type="button" class="btn btn-phu" id="btnKhongXacNhanHD" data-bs-dismiss="modal">Không</button>
+                <button type="button" class="btn btn-phu" id="btnDongYXacNhanHD">Có</button>
+                <button type="button" class="btn btn-chinh" id="btnKhongXacNhanHD" data-bs-dismiss="modal">Không</button>
             </div>
         </div>
     </div>
@@ -211,7 +211,7 @@
                     e.preventDefault();
                     var noiDung = "Xác nhận lập hóa đơn thanh toán? Các phòng được chọn sẽ chuyển về trạng thái Trống.";
                     if (typeof window.mh15MoXacNhan === "function") {
-                        window.mh15MoXacNhan("Xác nhận lập hóa đơn", noiDung, false, function () {
+                        window.mh15MoXacNhan("Xác nhận lập hóa đơn", noiDung, true, function () {
                             daXacNhan = true;
                             form.requestSubmit(submitter);
                         });
@@ -225,7 +225,7 @@
 
             if (modalEl && btnDongY) {
                 modalEl.addEventListener("shown.bs.modal", function () {
-                    btnDongY.focus();
+                    document.getElementById("btnKhongXacNhanHD").focus();
                 });
                 btnDongY.addEventListener("click", function () {
                     var sub = submitterDangCho;
