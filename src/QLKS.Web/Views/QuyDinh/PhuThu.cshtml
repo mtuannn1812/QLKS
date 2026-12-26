@@ -1,6 +1,7 @@
 @using System.Globalization
 @{
     ViewData["Title"] = "Tỉ lệ phụ thu";
+    decimal tyLeHienHanh = (decimal)ViewBag.TyLeHienHanh;
     decimal tyLePhanTram = ViewBag.TyLePhanTram is decimal t ? t : 25m;
     int soKhachBatDau = ViewBag.SoKhachBatDauPhuThu is int m ? m : 3;
     decimal heSoNuocNgoai = ViewBag.HeSoKhachNuocNgoai is decimal k ? k : 1.5m;
@@ -14,9 +15,11 @@
         <form asp-controller="QuyDinh" asp-action="PhuThu" method="post">
             @Html.AntiForgeryToken()
 
+            <p class="fw-bold">Tỉ lệ hiện hành: @tyLeHienHanh.ToString("N2")%</p>
+
             <div class="mb-3">
                 <label for="tyLePhanTram" class="form-label fw-semibold">
-                    Tỉ lệ phụ thu (%) <span class="bat-buoc">(*)</span>
+                    Tỉ lệ mới (%) <span class="bat-buoc">(*)</span>
                 </label>
                 <div class="input-group">
                     <input id="tyLePhanTram" name="tyLePhanTram" type="number" min="0" max="999.99" step="0.01"

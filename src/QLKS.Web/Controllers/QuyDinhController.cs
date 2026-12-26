@@ -51,7 +51,9 @@ public class QuyDinhController : Controller
     public IActionResult PhuThu()
     {
         var bus = new QuyDinhBUS(User.LayPhien());
-        ViewBag.TyLePhanTram = bus.LayThamSo("TyLePhuThu") * 100m;
+        decimal tyLeHienHanh = bus.LayThamSo("TyLePhuThu") * 100m;
+        ViewBag.TyLeHienHanh = tyLeHienHanh;
+        ViewBag.TyLePhanTram = tyLeHienHanh;
         ViewBag.SoKhachBatDauPhuThu = (int)bus.LayThamSo("SoKhachBatDauPhuThu");
         ViewBag.HeSoKhachNuocNgoai = bus.LayThamSo("HeSoKhachNuocNgoai");
         return View();
@@ -71,7 +73,9 @@ public class QuyDinhController : Controller
         TempData["ThongBao"] = kq.ThongBao;
         TempData["LoaiThongBao"] = kq.ThanhCong ? "thanhcong" : "loi";
         if (kq.ThanhCong) return RedirectToAction(nameof(PhuThu));
-        ViewBag.TyLePhanTram = laSo ? phanTram : bus.LayThamSo("TyLePhuThu") * 100m;
+        decimal tyLeHienHanh = bus.LayThamSo("TyLePhuThu") * 100m;   // lưu lỗi thì tỉ lệ đang áp dụng không đổi
+        ViewBag.TyLeHienHanh = tyLeHienHanh;
+        ViewBag.TyLePhanTram = laSo ? phanTram : tyLeHienHanh;
         ViewBag.SoKhachBatDauPhuThu = (int)bus.LayThamSo("SoKhachBatDauPhuThu");
         ViewBag.HeSoKhachNuocNgoai = bus.LayThamSo("HeSoKhachNuocNgoai");
         ViewBag.TruongLoi = kq.TruongLoi;
