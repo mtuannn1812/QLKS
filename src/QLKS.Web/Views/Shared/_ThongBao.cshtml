@@ -24,7 +24,7 @@
     };
     var chiTiet = TempData["ChiTietThongBao"] as string;
     <div class="alert @lop alert-dismissible fade show d-flex align-items-start gap-2" role="alert" aria-live="polite">
-        <span class="badge text-bg-dark rounded-circle flex-shrink-0 mt-1" aria-hidden="true">@bieuTuong</span>
+        <span class="badge bg-dark rounded-circle flex-shrink-0 mt-1" aria-hidden="true">@bieuTuong</span>
         <div class="flex-grow-1">
             <strong>@nhan</strong> @tb
             @if (!string.IsNullOrWhiteSpace(chiTiet))
@@ -44,7 +44,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             <div class="modal-body d-flex align-items-start gap-2">
-                <span class="badge text-bg-secondary rounded-circle flex-shrink-0 mt-1" id="mh15XacNhanBieuTuong" aria-hidden="true">?</span>
+                <span class="badge bg-secondary rounded-circle flex-shrink-0 mt-1" id="mh15XacNhanBieuTuong" aria-hidden="true">?</span>
                 <p class="mb-0" id="mh15XacNhanNoiDung"></p>
             </div>
             <div class="modal-footer">
@@ -105,8 +105,8 @@
 
             bieuTuongEl.textContent = nguyHiemHienTai ? "!" : "?";
             bieuTuongEl.className = nguyHiemHienTai
-                ? "badge text-bg-warning rounded-circle flex-shrink-0 mt-1"
-                : "badge text-bg-secondary rounded-circle flex-shrink-0 mt-1";
+                ? "badge bg-warning text-dark rounded-circle flex-shrink-0 mt-1"
+                : "badge bg-secondary rounded-circle flex-shrink-0 mt-1";
 
             // Thao tác không hoàn tác được đặt nút mặc định là "Không" (slide Ch5 mục 9.5.4)
             if (nguyHiemHienTai) {
