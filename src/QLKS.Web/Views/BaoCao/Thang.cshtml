@@ -9,14 +9,13 @@
 }
 
 <h1 class="tieu-de">Báo cáo doanh thu tháng</h1>
-<p class="dong-phu">Biểu mẫu BM5 – Tổng hợp doanh thu và tỷ lệ đóng góp theo từng loại phòng trong tháng (RB47).</p>
 
 @if (ViewBag.Loi is string loi)
 {
     <div class="alert alert-danger" role="alert"><strong>Lỗi:</strong> @loi</div>
 }
 
-<form asp-controller="BaoCao" asp-action="Thang" method="get" class="border bg-white p-3 mb-4 row g-3 mx-0" novalidate>
+<form asp-controller="BaoCao" asp-action="Thang" method="get" class="border bg-white p-3 mb-4 row g-3 mx-0 mt-0" novalidate>
     <div class="col-sm-4 col-md-3">
         <label for="thang" class="form-label fw-semibold">Tháng <span class="bat-buoc">(*)</span></label>
         <select id="thang" name="thang" class="form-select @(truongLoi == "thang" ? "is-invalid" : "")" required>

@@ -10,7 +10,6 @@
 }
 
 <h1 class="tieu-de">Quản lý tài khoản</h1>
-<p class="dong-phu">MH13 – Tra cứu, tạo, cập nhật, khóa/mở khóa tài khoản (UC09.1–UC09.5, QĐBS01). Không hiển thị mật khẩu và không xóa cứng tài khoản.</p>
 
 @if (!string.IsNullOrWhiteSpace(loi))
 {
@@ -120,7 +119,7 @@
                                                 data-ten="@tk.TenDangNhap"
                                                 data-pb="@pbBase64"
                                                 @(laChinhMinh ? "disabled" : "")
-                                                title="@(laChinhMinh ? "Không thể tự khóa tài khoản của chính mình (QĐBS01)" : "Khóa tài khoản")">Khóa</button>
+                                                title="@(laChinhMinh ? "Không thể tự khóa tài khoản của chính mình" : "Khóa tài khoản")">Khóa</button>
                                     }
                                     else
                                     {
