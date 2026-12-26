@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using QLKS.BUS;
 using QLKS.DTO;
@@ -57,15 +58,20 @@ public class QuyDinhController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken, CanQuyen("UC06.3")]
-    public IActionResult PhuThu(decimal tyLePhanTram)
+    public IActionResult PhuThu(string? tyLePhanTram)
     {
         var bus = new QuyDinhBUS(User.LayPhien());
-        decimal tyLe = Math.Round(tyLePhanTram / 100m, 4, MidpointRounding.AwayFromZero);
-        var kq = bus.LuuTyLePhuThu(tyLe);
+        // Ô type="number" luôn gửi dấu chấm thập phân (25.5). Nếu để MVC tự đọc theo vi-VN, dấu chấm
+        // bị hiểu là phân cách hàng nghìn và 25.5 thành 255, nên phải đọc theo InvariantCulture.
+        bool laSo = decimal.TryParse(tyLePhanTram, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture, out decimal phanTram);
+        var kq = laSo
+            ? bus.LuuTyLePhuThu(Math.Round(phanTram / 100m, 4, MidpointRounding.AwayFromZero))
+            : KetQua.Loi("Nhập tỉ lệ phụ thu bằng số, tối đa hai chữ số thập phân.", "TyLePhuThu");
         TempData["ThongBao"] = kq.ThongBao;
         TempData["LoaiThongBao"] = kq.ThanhCong ? "thanhcong" : "loi";
         if (kq.ThanhCong) return RedirectToAction(nameof(PhuThu));
-        ViewBag.TyLePhanTram = tyLePhanTram;
+        ViewBag.TyLePhanTram = laSo ? phanTram : bus.LayThamSo("TyLePhuThu") * 100m;
         ViewBag.SoKhachBatDauPhuThu = (int)bus.LayThamSo("SoKhachBatDauPhuThu");
         ViewBag.HeSoKhachNuocNgoai = bus.LayThamSo("HeSoKhachNuocNgoai");
         ViewBag.TruongLoi = kq.TruongLoi;
