@@ -7,6 +7,10 @@
     Hộp thoại xác nhận dùng chung:
         Gắn data-xac-nhan="Nội dung hỏi" lên thẻ <form> hoặc <button type="submit">.
         Với thao tác không hoàn tác được, gắn thêm data-xac-nhan-nguy-hiem="true" để đặt nút mặc định là "Không".
+    Hỏi Lưu / Bỏ thay đổi / Hủy khi đăng xuất mà còn dữ liệu chưa lưu:
+        Tự chạy cho mọi <form method="post"> trong trang, màn hình mới không phải khai báo gì.
+        Form có nhiều nút submit thì gắn data-nut-luu lên nút lưu; không gắn thì lấy nút submit đầu tiên.
+        Lưu thành công phải trả RedirectToAction kèm LoaiThongBao = "thanhcong" (xem HaTang/DangXuatSauKhiLuuFilter.cs).
 *@
 @if (TempData["ThongBao"] is string tb && !string.IsNullOrWhiteSpace(tb))
 {
@@ -46,6 +50,33 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-chinh" id="mh15NutCo">Có</button>
                 <button type="button" class="btn btn-phu" id="mh15NutKhong" data-bs-dismiss="modal">Không</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Trang hiện ra ngay sau khi gửi form (lưu lỗi, tính tiền) luôn đang giữ dữ liệu chưa lưu. *@
+<div class="modal fade" id="mh15ChuaLuuModal" tabindex="-1" aria-labelledby="mh15ChuaLuuTieuDe" aria-hidden="true"
+     data-sau-khi-gui-form="@(Context.Request.Method == "POST" ? "true" : "false")">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="mh15ChuaLuuTieuDe">Còn dữ liệu chưa lưu</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body d-flex align-items-start gap-2">
+                <span class="badge bg-warning text-dark rounded-circle flex-shrink-0 mt-1" aria-hidden="true">!</span>
+                <div>
+                    <p class="mb-0">Bạn có muốn lưu trước khi đăng xuất không?</p>
+                    <p class="mb-0 mt-2 text-secondary" id="mh15ChuaLuuGhiChu">
+                        Hiện chưa lưu được vì còn bước chưa làm xong. Chọn Hủy để quay lại làm tiếp.
+                    </p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-phu" id="mh15NutLuu">Lưu</button>
+                <button type="button" class="btn btn-phu" id="mh15NutBoThayDoi">Bỏ thay đổi</button>
+                <button type="button" class="btn btn-chinh" id="mh15NutHuy" data-bs-dismiss="modal">Hủy</button>
             </div>
         </div>
     </div>
@@ -126,5 +157,72 @@
         });
 
         window.mh15MoXacNhan = moXacNhan;
+
+        // ----- Đăng xuất khi còn dữ liệu chưa lưu: hỏi Lưu / Bỏ thay đổi / Hủy -----
+        var formDangXuat = document.getElementById("formDangXuat");
+        var formNhap = Array.from(document.querySelectorAll("main form[method='post']"))
+            .find(function (f) { return !f.closest(".modal"); });
+        if (!formDangXuat || !formNhap) return;
+
+        var chuaLuuEl = document.getElementById("mh15ChuaLuuModal");
+        var modalChuaLuu = new bootstrap.Modal(chuaLuuEl);
+        var nutLuu = document.getElementById("mh15NutLuu");
+        var nutHuy = document.getElementById("mh15NutHuy");
+        var nutLuuCuaForm = formNhap.querySelector("[data-nut-luu]") || formNhap.querySelector("[type='submit']");
+        var chonLuu = false;
+
+        function chupDuLieu(form) {
+            return new URLSearchParams(new FormData(form)).toString();
+        }
+
+        // Mốc so sánh là giá trị máy chủ đã nạp, lấy từ bản sao đã đặt lại,
+        // vì khi bấm Back trình duyệt có thể tự điền lại những gì đã nhập dở.
+        var banGoc = formNhap.cloneNode(true);
+        banGoc.reset();
+        var duLieuGoc = chupDuLieu(banGoc);
+
+        formDangXuat.addEventListener("submit", function (e) {
+            var sauKhiGuiForm = chuaLuuEl.dataset.sauKhiGuiForm === "true";
+            if (!sauKhiGuiForm && chupDuLieu(formNhap) === duLieuGoc) return;
+
+            e.preventDefault();
+            nutLuu.disabled = !nutLuuCuaForm || nutLuuCuaForm.disabled;
+            document.getElementById("mh15ChuaLuuGhiChu").hidden = !nutLuu.disabled;
+            modalChuaLuu.show();
+        });
+
+        chuaLuuEl.addEventListener("shown.bs.modal", function () {
+            nutHuy.focus();
+        });
+
+        document.getElementById("mh15NutBoThayDoi").addEventListener("click", function () {
+            formDangXuat.submit();
+        });
+
+        nutLuu.addEventListener("click", function () {
+            chonLuu = true;
+            modalChuaLuu.hide();
+        });
+
+        // Đợi hộp này đóng hẳn rồi mới lưu, vì có màn hình còn mở tiếp hộp xác nhận.
+        chuaLuuEl.addEventListener("hidden.bs.modal", function () {
+            if (!chonLuu) return;
+            chonLuu = false;
+
+            // Ô ẩn báo máy chủ đăng xuất sau khi lưu thành công. Gửi xong thì bỏ ngay,
+            // để nếu lưu chưa được, lần bấm Lưu bình thường sau đó không bị đăng xuất.
+            var oDangXuat = document.createElement("input");
+            oDangXuat.type = "hidden";
+            oDangXuat.name = "dangXuatSauKhiLuu";
+            oDangXuat.value = "true";
+            formNhap.appendChild(oDangXuat);
+            formNhap.requestSubmit(nutLuuCuaForm);
+
+            if (hanhDongCho) {   // đang chờ trả lời Có / Không
+                modalEl.addEventListener("hidden.bs.modal", function () { oDangXuat.remove(); }, { once: true });
+            } else {
+                oDangXuat.remove();
+            }
+        });
     });
 </script>

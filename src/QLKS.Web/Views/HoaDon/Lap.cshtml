@@ -100,7 +100,7 @@
             <button type="submit" class="btn btn-chinh" id="btnTinhTien"
                     formaction="@Url.Action("TinhTien", "HoaDon")"
                     @(Model.Count == 0 ? "disabled" : "")>Tính tiền</button>
-            <button type="submit" class="btn btn-chinh" id="btnXacNhan"
+            <button type="submit" class="btn btn-chinh" id="btnXacNhan" data-nut-luu
                     formaction="@Url.Action("XacNhan", "HoaDon")"
                     @(daTinhTien ? "" : "disabled")>Xác nhận</button>
             <a href="@Url.Action("Lap", "HoaDon")" class="btn btn-phu">Hủy bỏ</a>

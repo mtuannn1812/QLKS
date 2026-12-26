@@ -4,10 +4,11 @@ using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using QLKS.BUS;
+using QLKS.Web.HaTang;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(o => o.Filters.Add<DangXuatSauKhiLuuFilter>());
 // Giữ nguyên chữ tiếng Việt trong HTML thay vì đổi thành &#x...;
 builder.Services.AddSingleton(HtmlEncoder.Create(UnicodeRanges.All));
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
