@@ -81,6 +81,9 @@ public class PhongController : Controller
         {
             ViewBag.LoaiPhong = quyDinhBus.LayTatCaLoaiPhong();
             var ketQua = bus.TraCuu(tenPhong, maLoaiPhong, tinhTrang);
+            // Nút "Lập phiếu" chỉ bật cho đúng các phòng mà MH05 cho chọn (đang Trống, loại phòng còn áp dụng).
+            if (new PhanQuyenBUS(phien).KiemTraQuyen("UC02"))
+                ViewBag.PhongLapDuoc = new PhieuThueBUS(phien).LayPhongTrong().Select(p => p.MaPhong).ToHashSet();
             ViewBag.CoLoi = false;
             return View(ketQua);
         }
