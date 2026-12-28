@@ -15,7 +15,7 @@
 <div asp-validation-summary="All" class="text-danger" role="alert"></div>
 
 <form asp-action="@action" asp-route-id="@(Model.CapNhat ? p.MaPhieuThue : (int?)null)" method="post"
-      data-kiem-tra-nhap data-form-khach data-gioi-han="@Model.GioiHan?.ToString(CultureInfo.InvariantCulture)">
+      data-kiem-tra-nhap data-form-khach data-chua-luu="@(!ViewData.ModelState.IsValid ? "true" : "false")" data-gioi-han="@Model.GioiHan?.ToString(CultureInfo.InvariantCulture)">
     @if (Model.CapNhat)
     {
         <input type="hidden" name="phienBan" value="@Model.PhienBan" />
@@ -75,6 +75,7 @@
             <button type="button" class="btn btn-phu" data-them-khach>Thêm khách</button>
         </div>
     </div>
+    <p class="form-text" id="huong-dan-cmnd">Cột CMND nhận số CMND hoặc hộ chiếu từ 1 đến 20 ký tự, gồm chữ số hoặc chữ cái không dấu.</p>
     <div class="table-responsive">
         <table class="table table-bordered bang-du-lieu align-middle">
             <thead><tr>
@@ -107,7 +108,7 @@
                         </select>
                     </td>
                     <td><input asp-for="Phieu.DanhSachKhach[i].CMND" data-truong="CMND" maxlength="20" pattern="[0-9A-Za-z]{1,20}" class="form-control"
-                        aria-label="CMND" data-bat-buoc="Vui lòng nhập số CMND hoặc hộ chiếu." required /></td>
+                        aria-label="CMND hoặc hộ chiếu" aria-describedby="huong-dan-cmnd" data-bat-buoc="Vui lòng nhập số CMND hoặc hộ chiếu." required /></td>
                     <td><input asp-for="Phieu.DanhSachKhach[i].DiaChi" data-truong="DiaChi" maxlength="255" class="form-control" aria-label="Địa chỉ" data-bat-buoc="Vui lòng nhập địa chỉ." required /></td>
                     <td><button type="button" class="btn btn-phu btn-sm" data-bo-khach>Bỏ khách</button></td>
                 </tr>
@@ -148,7 +149,7 @@
             </select>
         </td>
         <td><input data-truong="CMND" maxlength="20" pattern="[0-9A-Za-z]{1,20}" class="form-control"
-                        aria-label="CMND" data-bat-buoc="Vui lòng nhập số CMND hoặc hộ chiếu." required /></td>
+                        aria-label="CMND hoặc hộ chiếu" aria-describedby="huong-dan-cmnd" data-bat-buoc="Vui lòng nhập số CMND hoặc hộ chiếu." required /></td>
         <td><input data-truong="DiaChi" maxlength="255" class="form-control" aria-label="Địa chỉ" data-bat-buoc="Vui lòng nhập địa chỉ." required /></td>
         <td><button type="button" class="btn btn-phu btn-sm" data-bo-khach>Bỏ khách</button></td>
     </tr>

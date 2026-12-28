@@ -26,7 +26,7 @@ public class PhieuThueController : Controller
                 "maphong" => "Vui lòng chọn phòng hợp lệ.",
                 "maloaikhach" => "Vui lòng chọn loại khách hợp lệ.",
                 "tenkhach" => "Vui lòng nhập họ và tên khách.",
-                "cmnd" => "Vui lòng nhập số CMND.",
+                "cmnd" => "Vui lòng nhập số CMND hoặc hộ chiếu.",
                 "diachi" => "Vui lòng nhập địa chỉ.",
                 "trangthai" => "Vui lòng chọn trạng thái phiếu hợp lệ.",
                 "xacnhan" => "Vui lòng kiểm tra lựa chọn xác nhận.",
@@ -44,8 +44,13 @@ public class PhieuThueController : Controller
     {
         var p = new PhieuThueDTO { NgayBatDauThue = DateTime.Today, DanhSachKhach = new() { new() } };
         var model = DuLieuForm(TaoBUS(), p);
-        if (maPhong.HasValue && model.PhongTrong.Any(phong => phong.MaPhong == maPhong))
-            p.MaPhong = maPhong.Value;
+        if (maPhong.HasValue)
+        {
+            if (model.PhongTrong.Any(phong => phong.MaPhong == maPhong))
+                p.MaPhong = maPhong.Value;
+            else
+                ModelState.AddModelError("Phieu.MaPhong", "Phòng đã chọn không còn khả dụng. Vui lòng chọn phòng trống khác.");
+        }
         return View(model);
     }
 
@@ -82,6 +87,9 @@ public class PhieuThueController : Controller
             if (!int.TryParse(so, NumberStyles.None, CultureInfo.InvariantCulture, out var maPhieu) || maPhieu <= 0)
                 ModelState.AddModelError(nameof(tieuChi.SoPhieu), "Nhập số phiếu bằng chữ số, có thể thêm PT ở đầu, ví dụ PT000001.");
         }
+
+        if (tieuChi.TrangThai is not (null or 1 or 2 or 3))
+            ModelState.AddModelError(nameof(tieuChi.TrangThai), "Vui lòng chọn trạng thái phiếu hợp lệ.");
 
         tieuChi.TuNgay = DocNgay(tuNgay, nameof(tieuChi.TuNgay), "Từ ngày");
         tieuChi.DenNgay = DocNgay(denNgay, nameof(tieuChi.DenNgay), "Đến ngày");
