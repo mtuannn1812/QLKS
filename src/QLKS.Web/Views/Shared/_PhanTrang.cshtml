@@ -6,11 +6,11 @@
         <ul class="pagination flex-wrap mb-0">
             @if (Model.Trang > 1)
             {
-                <li class="page-item"><a class="page-link text-dark" href="@Model.DuongDan(Model.Trang - 1)" rel="prev">Trước</a></li>
+                <li class="page-item"><a class="page-link text-dark" href="@Model.DuongDan(Model.Trang - 1)" rel="prev">Trang trước</a></li>
             }
             else
             {
-                <li class="page-item disabled"><span class="page-link">Trước</span></li>
+                <li class="page-item disabled"><span class="page-link">Trang trước</span></li>
             }
             @foreach (int t in Model.CacSoTrang())
             {
@@ -29,11 +29,11 @@
             }
             @if (Model.Trang < Model.SoTrang)
             {
-                <li class="page-item"><a class="page-link text-dark" href="@Model.DuongDan(Model.Trang + 1)" rel="next">Sau</a></li>
+                <li class="page-item"><a class="page-link text-dark" href="@Model.DuongDan(Model.Trang + 1)" rel="next">Trang sau</a></li>
             }
             else
             {
-                <li class="page-item disabled"><span class="page-link">Sau</span></li>
+                <li class="page-item disabled"><span class="page-link">Trang sau</span></li>
             }
         </ul>
     </nav>
