@@ -117,7 +117,8 @@ public class PhieuThueDAL
         var danhSachMa = dsMa?.Where(m => m > 0).Distinct().ToList() ?? new List<int>();
         if (danhSachMa.Count == 0) return new List<CTHoaDonDTO>();
 
-        var danhSach = System.Text.Json.JsonSerializer.Serialize(danhSachMa);
+        // Dùng STRING_SPLIT vì OPENJSON luôn phải xin bộ nhớ của SQL Server: máy cạn RAM thì câu này xếp hàng tới 25 giây.
+        var danhSach = string.Join(',', danhSachMa);
         var chiDangThue = tx is null ? 1 : 0;
 
         var bang = DataProvider.ExecuteQuery(
@@ -129,7 +130,7 @@ public class PhieuThueDAL
               JOIN dbo.LOAIPHONG lp ON lp.MaLoaiPhong = p.MaLoaiPhong
               LEFT JOIN dbo.KHACHLUUTRU k ON k.MaPhieuThue = pt.MaPhieuThue
               LEFT JOIN dbo.LOAIKHACH lk ON lk.MaLoaiKhach = k.MaLoaiKhach
-              WHERE pt.MaPhieuThue IN (SELECT Ma FROM OPENJSON(@danhSach) WITH (Ma int '$'))
+              WHERE pt.MaPhieuThue IN (SELECT CAST(value AS int) FROM STRING_SPLIT(@danhSach, ','))
                 AND (@chiDangThue = 0 OR pt.TrangThai = 1)
               GROUP BY pt.MaPhieuThue, pt.MaPhong, p.TenPhong, p.MaLoaiPhong, lp.DonGia, pt.NgayBatDauThue
               ORDER BY p.TenPhong, pt.MaPhieuThue",

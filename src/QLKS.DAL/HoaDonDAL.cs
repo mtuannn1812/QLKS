@@ -72,14 +72,15 @@ public class HoaDonDAL
 
         if (danhSach.Count == 0) return danhSach;
 
-        var dsMaJson = System.Text.Json.JsonSerializer.Serialize(theoMa.Keys.ToList());
+        // Dùng STRING_SPLIT thay OPENJSON để không phải xin bộ nhớ, xem PhieuThueDAL.LayDuLieuTinhTien.
+        var dsMa = string.Join(',', theoMa.Keys);
         var bangKhach = DataProvider.ExecuteQuery(
             @"SELECT k.MaPhieuThue, k.STT, k.TenKhach, k.MaLoaiKhach, lk.TenLoaiKhach, k.CMND, k.DiaChi
               FROM dbo.KHACHLUUTRU k
               JOIN dbo.LOAIKHACH lk ON lk.MaLoaiKhach = k.MaLoaiKhach
-              WHERE k.MaPhieuThue IN (SELECT Ma FROM OPENJSON(@danhSach) WITH (Ma int '$'))
+              WHERE k.MaPhieuThue IN (SELECT CAST(value AS int) FROM STRING_SPLIT(@danhSach, ','))
               ORDER BY k.MaPhieuThue, k.STT",
-            new { danhSach = dsMaJson });
+            new { danhSach = dsMa });
 
         foreach (DataRow r in bangKhach.Rows)
         {
