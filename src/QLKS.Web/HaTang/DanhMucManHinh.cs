@@ -14,7 +14,8 @@ public static class DanhMucManHinh
     public static readonly ManHinh[] TatCa =
     {
         new("MH01", "Đăng nhập", "UC07", "Hệ thống", "/DangNhap", "Ngô Minh Tuấn", "P1 - đã xong", new[] { "TaiKhoanBUS.DangNhap()" }),
-        new("MH02", "Màn hình chính", "UC08", "Hệ thống", "/", "Ngô Minh Tuấn", "P1 - đã xong", new[] { "PhanQuyenBUS.LayDanhSachChucNang()" }),
+        new("MH02", "Màn hình chính", "UC03", "Sơ đồ phòng", "/", "Ngô Minh Tuấn", "P1 - đã xong",
+            new[] { "PhanQuyenBUS.LayDanhSachChucNang()", "PhongBUS.TraCuu(...)", "PhieuThueBUS.LayPhongTrong()", "HoaDonBUS.LayPhieuDangThue()", "HoaDonBUS.TinhTamTinh(dsMaPhieu)" }),
         new("MH03", "Danh mục phòng", "UC01", "Phòng", "/Phong/DanhMuc", "Đặng Quang Vinh", "P1",
             new[] { "PhongBUS.LayDanhSachLoaiPhongApDung()", "PhongBUS.LayDanhMucPhong()", "PhongBUS.ThemPhong(p)" }),
         new("MH04", "Tra cứu phòng", "UC03", "Phòng", "/Phong/TraCuu", "Đặng Quang Vinh", "P1",
@@ -46,5 +47,5 @@ public static class DanhMucManHinh
     public static ManHinh Lay(string ma) => TatCa.First(m => m.Ma == ma);
 
     /// <summary>Thứ tự nhóm trên thanh menu.</summary>
-    public static readonly string[] ThuTuNhom = { "Phòng", "Thuê phòng", "Thanh toán", "Báo cáo", "Quy định", "Tài khoản" };
+    public static readonly string[] ThuTuNhom = { "Sơ đồ phòng", "Phòng", "Thuê phòng", "Thanh toán", "Báo cáo", "Quy định", "Tài khoản" };
 }
