@@ -1,0 +1,76 @@
+@model QLKS.Web.Models.DanhSachHoaDonView
+@using QLKS.Web.Models
+@{
+    ViewData["Title"] = "Danh sách hóa đơn";
+    var kq = Model.KetQua;
+    var tuNgay = new NgayNhapView("TuNgay", "TuNgay", Model.TuNgay, "Từ ngày");
+    var denNgay = new NgayNhapView("DenNgay", "DenNgay", Model.DenNgay, "Đến ngày");
+    string? TrangSo(int trang) => Url.Action("DanhSach", new { Model.SoHoaDon, Model.KhachHang, Model.TuNgay, Model.DenNgay, trang });
+}
+<h1 class="tieu-de">Danh sách hóa đơn</h1>
+<p class="dong-phu">Tìm hóa đơn cũ và chọn số hóa đơn để xem lại hoặc in.</p>
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<form asp-action="DanhSach" method="get" data-kiem-tra-nhap class="border bg-white p-3 mb-4 row g-3 mx-0">
+    <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="SoHoaDon">Số hóa đơn</label>
+        <input class="form-control" name="SoHoaDon" id="SoHoaDon" value="@Model.SoHoaDon" maxlength="20"
+               pattern="\s*([Hh][Dd])?[0-9]+\s*" placeholder="Ví dụ HD000001"
+               data-loi-dinh-dang="Nhập chữ số, có thể thêm HD ở đầu, ví dụ HD000001." />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="KhachHang">Khách hàng/Cơ quan</label>
+        <input class="form-control" name="KhachHang" id="KhachHang" value="@Model.KhachHang" maxlength="200" />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="TuNgay">Từ ngày</label>
+        <partial name="~/Views/PhieuThue/_NgayNhap.cshtml" model="tuNgay" />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="DenNgay">Đến ngày</label>
+        <partial name="~/Views/PhieuThue/_NgayNhap.cshtml" model="denNgay" />
+    </div>
+    <div class="col-12 d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-chinh">Tra cứu</button>
+        <a href="@Url.Action("DanhSach")" class="btn btn-phu">Xóa điều kiện</a>
+    </div>
+</form>
+
+@if (kq.TongSo > 0)
+{
+    <div class="table-responsive">
+        <table class="table table-bordered bang-du-lieu align-middle">
+            <caption class="caption-top">@kq.TongSo.ToString("N0") hóa đơn@(kq.SoTrang > 1 ? $", trang {kq.Trang:N0}/{kq.SoTrang:N0}" : "")</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Số hóa đơn</th>
+                    <th scope="col">Ngày lập</th>
+                    <th scope="col">Khách hàng/Cơ quan</th>
+                    <th scope="col">Người lập</th>
+                    <th scope="col" class="so">Trị giá</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var hd in kq.DanhSach)
+                {
+                    <tr>
+                        <td><a asp-action="Xem" asp-route-id="@hd.MaHoaDon">@hd.SoHoaDon</a></td>
+                        <td>@hd.NgayLap.ToString("dd/MM/yyyy")</td>
+                        <td class="text-break">@hd.KhachHangCoQuan</td>
+                        <td>@hd.TenNguoiLap</td>
+                        <td class="so text-nowrap">@hd.TriGia.ToString("N0") đồng</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_PhanTrang" model="new PhanTrangView(kq.Trang, kq.SoTrang, TrangSo)" />
+}
+else if (ViewData.ModelState.IsValid)
+{
+    <p class="border bg-white p-3">Không có hóa đơn phù hợp.</p>
+}
+
+@section Scripts {
+    <script src="~/js/lich-phieu-thue.js" asp-append-version="true"></script>
+    <script src="~/js/phieu-thue.js" asp-append-version="true"></script>
+}

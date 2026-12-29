@@ -6,7 +6,7 @@ public record ManHinh(
     string NguoiPhuTrach, string MucUuTien, string[] PhuongThucBUS);
 
 /// <summary>
-/// Danh mục 15 màn hình. Menu ở MH02 và trang "Đang xây dựng" đều đọc từ đây.
+/// Danh mục 17 màn hình. Menu ở MH02 và trang "Đang xây dựng" đều đọc từ đây.
 /// Khi làm xong một màn hình, không cần sửa danh mục này: chỉ thay View("DangXayDung") trong controller bằng view thật.
 /// </summary>
 public static class DanhMucManHinh
@@ -41,6 +41,10 @@ public static class DanhMucManHinh
             new[] { "TaiKhoanBUS.TaoTaiKhoan(tk, matKhau)", "TaiKhoanBUS.CapNhat(tk)" }),
         new("MH15", "Hộp thông báo", null, "Hộp thoại", null, "Trần Đăng Quân", "P2",
             new[] { "Views/Shared/_ThongBao.cshtml (dùng chung)" }),
+        new("MH16", "Danh sách hóa đơn", "UC04", "Thanh toán", "/HoaDon/DanhSach", "Trần Đăng Quân", "P3",
+            new[] { "HoaDonBUS.TraCuu(tc, trang)" }),
+        new("MH17", "Hóa đơn", "UC04", "Thanh toán", null, "Trần Đăng Quân", "P3",
+            new[] { "HoaDonBUS.LayHoaDon(ma)" }),
     };
 
     public static ManHinh Lay(string ma) => TatCa.First(m => m.Ma == ma);
