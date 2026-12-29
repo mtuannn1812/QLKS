@@ -8,6 +8,8 @@ namespace QLKS.BUS;
 /// <summary>Lập hóa đơn UC04 (Bảng 3.48, mã giả Bảng 3.50). Phụ trách: Trần Đăng Quân. Tính tiền dùng TinhTienBUS (đã có).</summary>
 public class HoaDonBUS
 {
+    private const int SoHoaDonMoiTrang = 20;
+
     private readonly PhienLamViec _phien;
     private readonly PhanQuyenBUS _quyen;
     private readonly TinhTienBUS _tinhTien;
@@ -28,6 +30,34 @@ public class HoaDonBUS
     {
         if (!_quyen.KiemTraQuyen("UC04")) return new List<PhieuThueDTO>();
         return _hoaDonDal.LayPhieuDangThue();
+    }
+
+    /// <summary>
+    /// Đọc lại hóa đơn đã lập (MH17). Đơn giá, phụ thu, hệ số là giá trị lưu lúc thanh toán,
+    /// không tính lại, nên đổi quy định không làm đổi hóa đơn cũ (XN02). Không có thì trả null.
+    /// </summary>
+    public HoaDonDTO? LayHoaDon(int maHoaDon)
+        => _quyen.KiemTraQuyen("UC04") ? _hoaDonDal.LayTheoMa(maHoaDon) : null;
+
+    /// <summary>Hóa đơn đã thanh toán một phiếu thuê, để MH06 mở lại. Phiếu chưa thanh toán thì trả null.</summary>
+    public HoaDonDTO? LayHoaDonCuaPhieu(int maPhieuThue)
+        => _quyen.KiemTraQuyen("UC04") ? _hoaDonDal.LayTheoPhieu(maPhieuThue) : null;
+
+    /// <summary>Tìm lại hóa đơn cũ, chia trang (MH16). Số trang ngoài khoảng được đưa về trang gần nhất.</summary>
+    public TrangHoaDonDTO TraCuu(TieuChiHoaDonDTO tc, int trang)
+    {
+        if (!_quyen.KiemTraQuyen("UC04")) return new TrangHoaDonDTO();
+
+        int tongSo = _hoaDonDal.DemTraCuu(tc);
+        int soTrang = Math.Max(1, (tongSo + SoHoaDonMoiTrang - 1) / SoHoaDonMoiTrang);
+        trang = Math.Clamp(trang, 1, soTrang);
+        return new TrangHoaDonDTO
+        {
+            DanhSach = tongSo == 0 ? new() : _hoaDonDal.TraCuu(tc, (trang - 1) * SoHoaDonMoiTrang, SoHoaDonMoiTrang),
+            TongSo = tongSo,
+            Trang = trang,
+            SoTrang = soTrang,
+        };
     }
 
     /// <summary>

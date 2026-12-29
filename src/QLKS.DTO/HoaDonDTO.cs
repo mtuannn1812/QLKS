@@ -9,6 +9,8 @@ public class HoaDonDTO
     public DateTime NgayLap { get; set; }
     public decimal TriGia { get; set; }
     public int MaNguoiLap { get; set; }
+    /// <summary>Chỉ hiển thị (TAIKHOAN.HoTen).</summary>
+    public string? TenNguoiLap { get; set; }
     public List<CTHoaDonDTO> ChiTiet { get; set; } = new();
 
     /// <summary>Số hóa đơn hiển thị, ví dụ HD000001.</summary>
