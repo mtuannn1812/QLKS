@@ -14,6 +14,25 @@ public class PhieuThueDAL
         JOIN dbo.TAIKHOAN tk ON tk.MaTaiKhoan = pt.MaNguoiLap
         """;
 
+    private const string DieuKienTraCuu = """
+        WHERE (@soPhieu IS NULL OR pt.MaPhieuThue = @soPhieu)
+          AND (@MaPhong IS NULL OR pt.MaPhong = @MaPhong)
+          AND (@TrangThai IS NULL OR pt.TrangThai = @TrangThai)
+          AND (@TuNgay IS NULL OR pt.NgayBatDauThue >= @TuNgay)
+          AND (@DenNgay IS NULL OR pt.NgayBatDauThue <= @DenNgay)
+          AND (@tenKhach IS NULL OR EXISTS (
+              SELECT 1 FROM dbo.KHACHLUUTRU k
+              WHERE k.MaPhieuThue = pt.MaPhieuThue AND k.TenKhach LIKE @tenKhach))
+        """;
+
+    private const string ThuTuTraCuu = "ORDER BY pt.NgayBatDauThue DESC, pt.MaPhieuThue DESC";
+
+    /// <summary>
+    /// RECOMPILE để SQL Server lập kế hoạch theo đúng điều kiện đang nhập, bỏ các điều kiện để trống.
+    /// MAX_GRANT_PERCENT giữ câu lệnh xin ít bộ nhớ: khi máy gần hết RAM, câu xin nhiều phải chờ tới 30 giây rồi báo lỗi.
+    /// </summary>
+    private const string TuyChonTraCuu = "OPTION (RECOMPILE, MAX_GRANT_PERCENT = 1)";
+
     public int Them(PhieuThueDTO p, GiaoDich tx)
         => Convert.ToInt32(DataProvider.ExecuteScalar("""
             INSERT INTO dbo.PHIEUTHUE (MaPhong, NgayBatDauThue, TrangThai, MaNguoiLap)
@@ -30,19 +49,31 @@ public class PhieuThueDAL
             TruyVanPhieu.Replace("dbo.PHIEUTHUE pt", "dbo.PHIEUTHUE pt WITH (HOLDLOCK)") + " WHERE pt.MaPhieuThue = @ma",
             new { ma }, tx).Rows.Cast<DataRow>().Select(DocPhieu).SingleOrDefault();
 
+    /// <summary>Đọc hết phiếu khớp tiêu chí. Màn hình danh sách dùng bản đọc từng trang bên dưới.</summary>
     public List<PhieuThueDTO> TraCuu(TieuChiPhieuDTO tc)
-        => DataProvider.ExecuteQuery(TruyVanPhieu + " " + """
-            WHERE (@soPhieu IS NULL OR pt.MaPhieuThue = @soPhieu)
-              AND (@MaPhong IS NULL OR pt.MaPhong = @MaPhong)
-              AND (@TrangThai IS NULL OR pt.TrangThai = @TrangThai)
-              AND (@TuNgay IS NULL OR pt.NgayBatDauThue >= @TuNgay)
-              AND (@DenNgay IS NULL OR pt.NgayBatDauThue <= @DenNgay)
-              AND (@tenKhach IS NULL OR EXISTS (
-                  SELECT 1 FROM dbo.KHACHLUUTRU k
-                  WHERE k.MaPhieuThue = pt.MaPhieuThue AND CHARINDEX(@tenKhach, k.TenKhach) > 0))
-            ORDER BY pt.NgayBatDauThue DESC, pt.MaPhieuThue DESC
-            """, new { soPhieu = DocSoPhieu(tc.SoPhieu), tc.MaPhong, tc.TrangThai,
-                TuNgay = tc.TuNgay?.Date, DenNgay = tc.DenNgay?.Date, tenKhach = BoTrong(tc.TenKhach) })
+        => DataProvider.ExecuteQuery($"{TruyVanPhieu} {DieuKienTraCuu} {ThuTuTraCuu}", ThamSoTraCuu(tc))
+            .Rows.Cast<DataRow>().Select(DocPhieu).ToList();
+
+    public int DemTraCuu(TieuChiPhieuDTO tc)
+        => Convert.ToInt32(DataProvider.ExecuteScalar(
+            $"SELECT COUNT(*) FROM dbo.PHIEUTHUE pt {DieuKienTraCuu} {TuyChonTraCuu}", ThamSoTraCuu(tc)));
+
+    /// <summary>
+    /// Đọc một trang, cùng thứ tự với bản đọc hết. Tìm mã phiếu của trang trước, rồi mới ghép tên phòng và người lập,
+    /// để không phải sắp xếp cả danh sách với đủ cột.
+    /// </summary>
+    public List<PhieuThueDTO> TraCuu(TieuChiPhieuDTO tc, int boQua, int soDong)
+        => DataProvider.ExecuteQuery($"""
+            WITH trang AS (
+                SELECT pt.MaPhieuThue, pt.NgayBatDauThue FROM dbo.PHIEUTHUE pt
+                {DieuKienTraCuu}
+                {ThuTuTraCuu}
+                OFFSET @boQua ROWS FETCH NEXT @soDong ROWS ONLY)
+            {TruyVanPhieu}
+            JOIN trang ON trang.MaPhieuThue = pt.MaPhieuThue
+            ORDER BY trang.NgayBatDauThue DESC, trang.MaPhieuThue DESC
+            {TuyChonTraCuu}
+            """, ThamSoTraCuu(tc, boQua, soDong))
             .Rows.Cast<DataRow>().Select(DocPhieu).ToList();
 
     public List<PhongDTO> LayPhongTraCuu()
@@ -80,6 +111,19 @@ public class PhieuThueDAL
         NgayLap = r.Lay<DateTime>("NgayLap"),
         PhienBan = r.LayBytes("PhienBan")
     };
+
+    private static object ThamSoTraCuu(TieuChiPhieuDTO tc, int boQua = 0, int soDong = 0) => new
+    {
+        soPhieu = DocSoPhieu(tc.SoPhieu), tc.MaPhong, tc.TrangThai, TuNgay = tc.TuNgay?.Date,
+        DenNgay = tc.DenNgay?.Date, tenKhach = MauTimTen(tc.TenKhach), boQua, soDong
+    };
+
+    /// <summary>
+    /// Mẫu LIKE tìm tên có chứa chuỗi nhập; ký tự đặc biệt của LIKE được coi là chữ thường.
+    /// Không dùng ESCAPE vì khi đó SQL Server không ước lượng được số khách khớp và xin nhiều bộ nhớ.
+    /// </summary>
+    private static string? MauTimTen(string? ten)
+        => BoTrong(ten) is { } s ? $"%{s.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]")}%" : null;
 
     private static string? BoTrong(string? giaTri) => string.IsNullOrWhiteSpace(giaTri) ? null : giaTri.Trim();
 

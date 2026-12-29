@@ -9,6 +9,12 @@ namespace QLKS.BUS;
 public sealed record LichSuPhieu(string HanhDong, string? LyDo, string NoiDung,
     DateTime ThoiDiem, string NguoiThucHien);
 
+/// <summary>Một trang của danh sách phiếu, kèm tổng số phiếu khớp tiêu chí.</summary>
+public sealed record TrangPhieu(List<PhieuThueDTO> DanhSach, int TongSo, int Trang, int SoTrang)
+{
+    public static TrangPhieu Rong => new(new(), 0, 1, 1);
+}
+
 /// <summary>Vòng đời phiếu thuê (UC02, UC10.1–UC10.4).</summary>
 public class PhieuThueBUS
 {
@@ -16,6 +22,7 @@ public class PhieuThueBUS
     private const byte PhongDaThue = 1;
     private const byte DangThue = 1;
     private const byte DaHuy = 3;
+    private const int SoPhieuMoiTrang = 50;
     private const string LoiXungDot = "Phiếu đã thay đổi hoặc đã thanh toán. Vui lòng tải lại.";
 
     private readonly PhienLamViec _phien;
@@ -85,12 +92,36 @@ public class PhieuThueBUS
         }
     }
 
+    /// <summary>Đọc hết phiếu khớp tiêu chí, chỉ dùng khi chắc chắn ít phiếu, ví dụ phiếu đang thuê (mỗi phòng một phiếu).</summary>
     public List<PhieuThueDTO> TraCuu(TieuChiPhieuDTO tc)
     {
         if (!_quyen.KiemTraQuyen("UC10.1")) return new();
-        if (tc.TuNgay?.Date > tc.DenNgay?.Date)
-            throw new ArgumentException("Từ ngày phải trước hoặc bằng đến ngày.", nameof(tc));
+        KiemTraKhoangNgay(tc);
         return _phieu.TraCuu(tc);
+    }
+
+    /// <summary>Đọc một trang của danh sách phiếu. Số trang ngoài phạm vi được đưa về trang gần nhất.</summary>
+    public TrangPhieu TraCuu(TieuChiPhieuDTO tc, int trang)
+    {
+        if (!_quyen.KiemTraQuyen("UC10.1")) return TrangPhieu.Rong;
+        KiemTraKhoangNgay(tc);
+
+        trang = Math.Clamp(trang, 1, int.MaxValue / SoPhieuMoiTrang);
+        var ds = DocTrang(tc, trang);
+        // Trang chưa đầy là trang cuối nên biết ngay tổng số. Bớt được một lần dò tên khách, việc lâu nhất của trang này.
+        if (ds.Count < SoPhieuMoiTrang && (ds.Count > 0 || trang == 1))
+            return new(ds, (trang - 1) * SoPhieuMoiTrang + ds.Count, trang, trang);
+
+        var tongSo = _phieu.DemTraCuu(tc);
+        var (trangDung, soTrang) = ChiaTrang(tongSo, trang);
+        return new(trangDung == trang ? ds : DocTrang(tc, trangDung), tongSo, trangDung, soTrang);
+    }
+
+    /// <summary>Tính tổng số trang và đưa số trang ngoài phạm vi về trang gần nhất.</summary>
+    public static (int Trang, int SoTrang) ChiaTrang(int tongSo, int trang)
+    {
+        var soTrang = Math.Max(1, (int)Math.Ceiling(tongSo / (double)SoPhieuMoiTrang));
+        return (Math.Clamp(trang, 1, soTrang), soTrang);
     }
 
     public PhieuThueDTO? LayChiTiet(int ma)
@@ -248,6 +279,15 @@ public class PhieuThueBUS
             if (!daCo.Add(k.CMND)) return KetQua.Loi("CMND bị trùng trong phiếu thuê.", truong);
         }
         return KetQua.Dung();
+    }
+
+    private List<PhieuThueDTO> DocTrang(TieuChiPhieuDTO tc, int trang)
+        => _phieu.TraCuu(tc, (trang - 1) * SoPhieuMoiTrang, SoPhieuMoiTrang);
+
+    private static void KiemTraKhoangNgay(TieuChiPhieuDTO tc)
+    {
+        if (tc.TuNgay?.Date > tc.DenNgay?.Date)
+            throw new ArgumentException("Từ ngày phải trước hoặc bằng đến ngày.", nameof(tc));
     }
 
     private static string MoTaKhach(List<KhachLuuTruDTO> khach)

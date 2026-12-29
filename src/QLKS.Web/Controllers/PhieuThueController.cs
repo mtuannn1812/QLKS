@@ -77,7 +77,7 @@ public class PhieuThueController : Controller
     [HttpGet, CanQuyen("UC10.1")]
     public IActionResult DanhSach([Bind("SoPhieu", "MaPhong", "TenKhach", "TrangThai")] TieuChiPhieuDTO tieuChi,
         [FromQuery(Name = "TuNgay")] string? tuNgay, [FromQuery(Name = "DenNgay")] string? denNgay,
-        int? id, bool tim = false)
+        int? id, int trang = 1, bool tim = false)
     {
         var bus = TaoBUS();
         if (!string.IsNullOrWhiteSpace(tieuChi.SoPhieu))
@@ -108,7 +108,7 @@ public class PhieuThueController : Controller
                 TuNgayNhap = NgayNhapView.DinhDang(tieuChi.TuNgay, tuNgay),
                 DenNgayNhap = NgayNhapView.DinhDang(tieuChi.DenNgay, denNgay),
                 Phong = bus.LayPhongTraCuu(),
-                KetQua = ModelState.IsValid ? bus.TraCuu(tieuChi) : new(),
+                KetQua = ModelState.IsValid ? bus.TraCuu(tieuChi, trang) : TrangPhieu.Rong,
                 ChiTiet = chiTiet,
                 LichSu = chiTiet is null ? new() : bus.LayLichSuPhieu(chiTiet.MaPhieuThue),
                 DaTraCuu = tim,

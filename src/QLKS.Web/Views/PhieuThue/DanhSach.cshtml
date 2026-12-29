@@ -5,6 +5,7 @@
     ViewData["Title"] = "Danh sách phiếu thuê";
     var tc = Model.TieuChi;
     var p = Model.ChiTiet;
+    var kq = Model.KetQua;
     var tuNgay = new NgayNhapView("TuNgay", "TuNgay", Model.TuNgayNhap, "Từ ngày");
     var denNgay = new NgayNhapView("DenNgay", "DenNgay", Model.DenNgayNhap, "Đến ngày");
     var boLoc = new Dictionary<string, string>();
@@ -15,6 +16,15 @@
     if (tc.TuNgay.HasValue) boLoc["TuNgay"] = tc.TuNgay.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     if (tc.DenNgay.HasValue) boLoc["DenNgay"] = tc.DenNgay.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     if (Model.DaTraCuu) boLoc["tim"] = "true";
+    if (kq.Trang > 1) boLoc["trang"] = kq.Trang.ToString(CultureInfo.InvariantCulture);
+    // Sang trang khác vẫn giữ điều kiện lọc và phiếu đang mở
+    string? DuongDanTrang(int trang)
+    {
+        var giaTri = new Dictionary<string, string>(boLoc) { ["trang"] = trang.ToString(CultureInfo.InvariantCulture) };
+        if (p is not null) giaTri["id"] = p.MaPhieuThue.ToString(CultureInfo.InvariantCulture);
+        return Url.Action("DanhSach", "PhieuThue", giaTri, null, null, "danh-sach");
+    }
+    var phanTrang = new PhanTrangView(kq.Trang, kq.SoTrang, DuongDanTrang);
 }
 <h1 class="tieu-de">Danh sách phiếu thuê</h1>
 <p class="dong-phu">Lọc phiếu và chọn số phiếu để xem khách lưu trú, lịch sử và thao tác.</p>
@@ -65,18 +75,21 @@
     </div>
 </form>
 
-@if (ViewData.ModelState.IsValid && Model.KetQua.Count == 0)
+@if (ViewData.ModelState.IsValid && kq.TongSo == 0)
 {
     <p class="border bg-white p-3">Không có phiếu thuê phù hợp.</p>
 }
-else if (Model.KetQua.Count > 0)
+else if (kq.TongSo > 0)
 {
-    <div class="table-responsive mb-4">
-        <table class="table table-bordered bang-du-lieu align-middle">
-            <caption class="caption-top">@Model.KetQua.Count phiếu thuê</caption>
+    <div id="danh-sach" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <p id="tong-so-phieu" class="text-muted mb-0">@kq.TongSo.ToString("N0") phiếu thuê@(kq.SoTrang > 1 ? $", trang {kq.Trang:N0}/{kq.SoTrang:N0}" : "")</p>
+        <partial name="_PhanTrang" model="phanTrang" />
+    </div>
+    <div class="table-responsive mb-3">
+        <table class="table table-bordered bang-du-lieu align-middle mb-0" aria-labelledby="tong-so-phieu">
             <thead><tr><th scope="col">Số phiếu</th><th scope="col">Phòng</th><th scope="col">Ngày bắt đầu</th><th scope="col">Người lập</th><th scope="col">Trạng thái</th></tr></thead>
             <tbody>
-            @foreach (var phieu in Model.KetQua)
+            @foreach (var phieu in kq.DanhSach)
             {
                 var duongDanPhieu = new Dictionary<string, string>(boLoc)
                 {
@@ -93,6 +106,10 @@ else if (Model.KetQua.Count > 0)
             </tbody>
         </table>
     </div>
+    @if (kq.SoTrang > 1)
+    {
+        <div class="mb-4"><partial name="_PhanTrang" model="phanTrang" /></div>
+    }
 }
 
 @if (p is not null)

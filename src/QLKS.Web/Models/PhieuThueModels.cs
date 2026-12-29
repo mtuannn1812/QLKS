@@ -22,7 +22,7 @@ public sealed class DanhSachPhieuView
     public string TuNgayNhap { get; init; } = "";
     public string DenNgayNhap { get; init; } = "";
     public List<PhongDTO> Phong { get; init; } = new();
-    public List<PhieuThueDTO> KetQua { get; init; } = new();
+    public TrangPhieu KetQua { get; init; } = TrangPhieu.Rong;
     public PhieuThueDTO? ChiTiet { get; init; }
     public List<LichSuPhieu> LichSu { get; init; } = new();
     public bool DaTraCuu { get; init; }
