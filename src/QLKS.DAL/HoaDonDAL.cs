@@ -96,11 +96,21 @@ public class HoaDonDAL
     public int DemTraCuu(TieuChiHoaDonDTO tc)
         => Convert.ToInt32(DataProvider.ExecuteScalar("SELECT COUNT(*) FROM dbo.HOADON hd " + DieuKienTraCuu, ThamSoTraCuu(tc)));
 
-    /// <summary>Các hóa đơn khớp tiêu chí, mới nhất trước: bỏ qua boQua dòng đầu rồi lấy soDong dòng (MH16).</summary>
+    /// <summary>
+    /// Các hóa đơn khớp tiêu chí, mới nhất trước: bỏ qua boQua dòng đầu rồi lấy soDong dòng (MH16).
+    /// Lấy mã hóa đơn của một trang trước, sau đó mới đọc đủ cột của trang đó, nên với 100.000 hóa đơn
+    /// trang cuối vẫn nhanh như trang đầu. Dòng OPTION cho SQL Server chọn cách đọc theo đúng tiêu chí đang nhập.
+    /// </summary>
     public List<HoaDonDTO> TraCuu(TieuChiHoaDonDTO tc, int boQua, int soDong)
-        => DataProvider.ExecuteQuery(TruyVanHoaDon + " " + DieuKienTraCuu + " " + """
+        => DataProvider.ExecuteQuery($"""
+            {TruyVanHoaDon}
+            WHERE hd.MaHoaDon IN (
+                SELECT hd.MaHoaDon FROM dbo.HOADON hd
+                {DieuKienTraCuu}
+                ORDER BY hd.NgayLap DESC, hd.MaHoaDon DESC
+                OFFSET @boQua ROWS FETCH NEXT @soDong ROWS ONLY)
             ORDER BY hd.NgayLap DESC, hd.MaHoaDon DESC
-            OFFSET @boQua ROWS FETCH NEXT @soDong ROWS ONLY
+            OPTION (RECOMPILE, USE HINT ('DISABLE_OPTIMIZER_ROWGOAL'))
             """, ThamSoTraCuu(tc, boQua, soDong)).Rows.Cast<DataRow>().Select(DocHoaDon).ToList();
 
     private static object ThamSoTraCuu(TieuChiHoaDonDTO tc, int boQua = 0, int soDong = 0) => new
