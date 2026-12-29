@@ -40,6 +40,34 @@ thamSo["TyLePhuThu"] = 0.0003m;
 var ctLe = new CTHoaDonDTO { DonGia = 5000m, SoNgayThue = 1, SoKhach = 3, CoKhachNuocNgoai = false }; // 5000 × 1,0003 = 5001,5
 KiemTra("TT06 5.001,5 làm tròn thành 5.002", tinhTien.TinhThanhTien(ctLe), 5002m);
 
+// BC01-BC11: đọc số tiền thành chữ trên hóa đơn, đọc từng lớp từ trái sang phải như sách Toán 4
+void KiemTraDocTien(string ten, decimal soTien, string mongDoi) => KiemTra(ten, SoTienBangChu.Doc(soTien), mongDoi);
+KiemTraDocTien("BC01 Hóa đơn phòng 101 ở TT01", 562500m, "Năm trăm sáu mươi hai nghìn năm trăm đồng");
+KiemTraDocTien("BC01 Hóa đơn hai phòng ở TT03", 732500m, "Bảy trăm ba mươi hai nghìn năm trăm đồng");
+KiemTraDocTien("BC02 Không đồng", 0m, "Không đồng");
+KiemTraDocTien("BC03 Hàng chục là 1", 10000m, "Mười nghìn đồng");
+KiemTraDocTien("BC03 Hàng chục là 1, hàng đơn vị là 1", 11000m, "Mười một nghìn đồng");
+KiemTraDocTien("BC04 Một đọc là mốt", 21000m, "Hai mươi mốt nghìn đồng");
+KiemTraDocTien("BC04 Năm đọc là lăm", 15000m, "Mười lăm nghìn đồng");
+KiemTraDocTien("BC04 Năm trước mươi vẫn là năm", 55000m, "Năm mươi lăm nghìn đồng");
+KiemTraDocTien("BC05 Hàng chục là 0 đọc linh", 105000m, "Một trăm linh năm nghìn đồng");
+KiemTraDocTien("BC05 Hàng chục là 0, hàng đơn vị là 1", 201000m, "Hai trăm linh một nghìn đồng");
+KiemTraDocTien("BC06 Lớp sau thiếu hàng trăm", 1005000m, "Một triệu không trăm linh năm nghìn đồng");
+KiemTraDocTien("BC06 Lớp sau thiếu hàng trăm, có hàng chục", 1050000m, "Một triệu không trăm năm mươi nghìn đồng");
+KiemTraDocTien("BC07 Lớp nghìn trống, không lẫn với 2.500.000", 2000500m, "Hai triệu không nghìn năm trăm đồng");
+KiemTraDocTien("BC07 Lớp triệu trống", 1000500000m, "Một tỷ không triệu năm trăm nghìn đồng");
+KiemTraDocTien("BC08 Tròn triệu", 1000000m, "Một triệu đồng");
+KiemTraDocTien("BC08 Tròn tỷ", 1000000000m, "Một tỷ đồng");
+KiemTraDocTien("BC09 Đủ các lớp", 1234567891m,
+    "Một tỷ hai trăm ba mươi bốn triệu năm trăm sáu mươi bảy nghìn tám trăm chín mươi mốt đồng");
+KiemTraDocTien("BC10 Nghìn tỷ", 1000000000000m, "Một nghìn tỷ đồng");
+KiemTraDocTien("BC10 Số lớn nhất cột TriGia chứa được", 999999999999999999m,
+    "Chín trăm chín mươi chín triệu chín trăm chín mươi chín nghìn chín trăm chín mươi chín tỷ "
+    + "chín trăm chín mươi chín triệu chín trăm chín mươi chín nghìn chín trăm chín mươi chín đồng");
+string docSoAm;
+try { docSoAm = SoTienBangChu.Doc(-1m); } catch (ArgumentOutOfRangeException) { docSoAm = "từ chối"; }
+KiemTra("BC11 Số âm bị từ chối", docSoAm, "từ chối");
+
 // PT01-PT02: số giấy tờ của khách; P1234567 là hộ chiếu của khách nước ngoài trong database/03_demo_data.sql
 KetQua KiemTraGiayTo(string so) => new PhieuThueBUS(PhienLamViec.ChuaDangNhap).KiemTraPhieu(new PhieuThueDTO
 {
