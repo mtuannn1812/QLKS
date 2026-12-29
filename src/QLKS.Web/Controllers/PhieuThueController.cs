@@ -110,6 +110,7 @@ public class PhieuThueController : Controller
                 Phong = bus.LayPhongTraCuu(),
                 KetQua = ModelState.IsValid ? bus.TraCuu(tieuChi) : new(),
                 ChiTiet = chiTiet,
+                HoaDon = chiTiet?.TrangThai == 2 ? new HoaDonBUS(User.LayPhien()).LayHoaDonCuaPhieu(chiTiet.MaPhieuThue) : null,
                 LichSu = chiTiet is null ? new() : bus.LayLichSuPhieu(chiTiet.MaPhieuThue),
                 DaTraCuu = tim,
                 DuocSua = quyen.KiemTraQuyen("UC10.2"),
