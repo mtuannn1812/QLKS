@@ -20,7 +20,8 @@
         <input type="hidden" name="phienBan" value="@Model.PhienBan" />
         <div class="mb-3">
             <label asp-for="LyDo" class="form-label">Lý do <span class="bat-buoc">(*)</span></label>
-            <textarea asp-for="LyDo" rows="3" maxlength="200" class="form-control" data-bat-buoc="Vui lòng nhập lý do." required></textarea>
+            <textarea asp-for="LyDo" rows="3" maxlength="200" aria-describedby="dem-ly-do" class="form-control" data-bat-buoc="Vui lòng nhập lý do." required></textarea>
+            <div class="form-text text-end" id="dem-ly-do"></div>
         </div>
         @if (!Model.KhoiPhuc)
         {
@@ -45,7 +46,11 @@
             const xacNhan = document.getElementById("XacNhan");
             const luu = document.getElementById("luu-xac-nhan");
             const dong = document.getElementById("dong-xac-nhan");
-            const capNhat = () => { luu.disabled = !lyDo.value.trim() || (xacNhan && !xacNhan.checked); };
+            const dem = document.getElementById("dem-ly-do");
+            function capNhat() {
+                dem.textContent = `${lyDo.value.length}/${lyDo.maxLength} ký tự`;
+                luu.disabled = !lyDo.value.trim() || lyDo.value.length > lyDo.maxLength || (xacNhan && !xacNhan.checked);
+            }
             form.addEventListener("input", capNhat);
             form.addEventListener("submit", () => { luu.disabled = true; });
             form.addEventListener("keydown", (event) => {
@@ -54,6 +59,7 @@
                     dong.click();
                 }
             });
+            window.addEventListener("pageshow", capNhat);
             capNhat();
         })();
     </script>

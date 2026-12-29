@@ -139,6 +139,23 @@
         ganKiemTra(oNgay, "Nhập ngày hợp lệ theo định dạng dd/MM/yyyy.", /[^0-9\/]/, ngayKhongTonTai);
     }
 
+    function ngayISO(oNhap) {
+        if (!oNhap?.value || !oNhap.validity.valid) return null;
+        return oNhap.value.split("/").reverse().join("-");
+    }
+
+    const tuNgay = document.getElementById("TuNgay");
+    const denNgay = document.getElementById("DenNgay");
+    tuNgay?.form.addEventListener("submit", event => {
+        const tu = ngayISO(tuNgay);
+        const den = ngayISO(denNgay);
+        if (tu && den && tu > den) {
+            event.preventDefault();
+            denNgay.focus();
+            hienLoi(denNgay, "Đến ngày phải sau hoặc bằng từ ngày.");
+        }
+    });
+
     const form = document.querySelector("[data-form-khach]");
     if (!form) return;
 
@@ -147,7 +164,7 @@
     const dem = form.querySelector("[data-so-khach]");
     const mau = document.getElementById("mau-khach");
     const gioiHan = Number(form.dataset.gioiHan) || Infinity;
-    let coThayDoi = false;
+    let coThayDoi = form.dataset.chuaLuu === "true";
     let dangLuu = false;
     const daGanLocCmnd = new WeakSet();
 
@@ -185,7 +202,36 @@
         them.focus();
     });
     form.addEventListener("input", () => { coThayDoi = true; });
+    function loiKhiLuu() {
+        const ngay = form.querySelector("[data-ngay-van-ban]");
+        const toiDa = document.querySelector("[data-ngay-toi-da]")?.dataset.ngayToiDa;
+        if (toiDa && ngayISO(ngay) > toiDa)
+            return [ngay, "Ngày bắt đầu không được sau ngày hôm nay."];
+
+        const giayTo = new Map();
+        for (const o of danhSach.querySelectorAll("input[data-truong]:required")) {
+            if (!o.value.trim()) return [o, o.dataset.batBuoc];
+            if (o.dataset.truong !== "CMND") continue;
+            const so = o.value.toUpperCase();
+            if (giayTo.has(so))
+                return [o, `Số giấy tờ trùng với khách ở dòng ${giayTo.get(so)}.`];
+            giayTo.set(so, o.closest("tr").sectionRowIndex + 1);
+        }
+        return null;
+    }
+
+    window.addEventListener("pageshow", () => {
+        dangLuu = false;
+        form.querySelector("[data-luu-phieu]").disabled = false;
+    });
     form.addEventListener("submit", event => {
+        const loi = loiKhiLuu();
+        if (loi) {
+            event.preventDefault();
+            loi[0].focus();
+            hienLoi(...loi);
+            return;
+        }
         if (dangLuu) {
             event.preventDefault();
             return;
