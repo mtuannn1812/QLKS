@@ -13,7 +13,7 @@ public class TinhTienBUS
     /// <summary>Dùng trong chương trình: đọc tham số hiện hành từ THAMSO.</summary>
     public TinhTienBUS(QuyDinhBUS quyDinh) : this(quyDinh.LayThamSo) { }
 
-    /// <summary>Dùng khi kiểm thử: truyền tham số trực tiếp, không cần CSDL.</summary>
+    /// <summary>Dùng khi đã đọc sẵn tham số (tính nhiều phiếu một lượt) và khi kiểm thử, không cần CSDL.</summary>
     public TinhTienBUS(Func<string, decimal> layThamSo) => _layThamSo = layThamSo;
 
     /// <summary>N = max(1, ngày lập hóa đơn − ngày bắt đầu thuê), tính theo ngày lịch (XN01).</summary>
