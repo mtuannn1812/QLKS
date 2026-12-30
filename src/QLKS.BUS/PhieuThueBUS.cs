@@ -55,7 +55,8 @@ public class PhieuThueBUS
     public KetQua KiemTraPhieu(PhieuThueDTO p)
     {
         if (p.MaPhong <= 0) return KetQua.Loi("Hãy chọn phòng.", nameof(p.MaPhong));
-        if (p.NgayBatDauThue == default || p.NgayBatDauThue.Date > DateTime.Today)
+        // Kiểu datetime của SQL Server bắt đầu từ năm 1753, ngày trước đó không lưu được.
+        if (p.NgayBatDauThue.Year < 1753 || p.NgayBatDauThue.Date > DateTime.Today)
             return KetQua.Loi("Ngày bắt đầu phải hợp lệ và không sau hôm nay.", nameof(p.NgayBatDauThue));
         return KiemTraDanhSachKhach(p.DanhSachKhach);
     }

@@ -244,8 +244,9 @@ public class PhieuThueController : Controller
         }
 
         // Giữ tương thích với liên kết tra cứu đã tạo ở định dạng ISO.
+        // Kiểu datetime của SQL Server bắt đầu từ năm 1753, nên năm gõ nhầm như 0226 phải báo lỗi ngay tại đây.
         if (DateTime.TryParseExact(giaTri.Trim(), new[] { "dd/MM/yyyy", "yyyy-MM-dd" },
-            CultureInfo.InvariantCulture, DateTimeStyles.None, out var ngay))
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var ngay) && ngay.Year >= 1753)
             return ngay;
 
         ModelState.AddModelError(truong, $"{nhan} phải là ngày hợp lệ theo định dạng dd/MM/yyyy.");
