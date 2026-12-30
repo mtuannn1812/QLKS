@@ -91,26 +91,28 @@ public class PhieuThueDAL
         return int.TryParse(so, out var ma) && ma > 0 ? ma : 0;
     }
 
-    /// <summary>Cập nhật trạng thái nhiều phiếu thuê có điều kiện, trả số dòng đổi được (MH08).</summary>
+    /// <summary>
+    /// Cập nhật trạng thái nhiều phiếu thuê có điều kiện, trả số dòng đổi được (MH08).
+    /// Đổi từng phiếu theo khóa chính, mã nhỏ trước. Đổi cả danh sách trong một câu lệnh thì SQL Server dò qua cả phiếu
+    /// của người khác, nên hai người thanh toán cùng lúc chờ khóa của nhau và một người bị báo lỗi.
+    /// </summary>
     public int CapNhatTrangThaiNhieu(List<int> dsMa, byte tu, byte den, GiaoDich tx)
     {
-        var danhSachMa = dsMa?.Where(m => m > 0).Distinct().ToList() ?? new List<int>();
-        if (danhSachMa.Count == 0) return 0;
-
-        var danhSach = System.Text.Json.JsonSerializer.Serialize(danhSachMa);
-        return DataProvider.ExecuteNonQuery(
-            @"UPDATE dbo.PHIEUTHUE
-              SET TrangThai = @den
-              WHERE TrangThai = @tu
-                AND MaPhieuThue IN (SELECT Ma FROM OPENJSON(@danhSach) WITH (Ma int '$'))
-                AND NOT EXISTS (SELECT 1 FROM dbo.CTHOADON c WHERE c.MaPhieuThue = dbo.PHIEUTHUE.MaPhieuThue)",
-            new { tu, den, danhSach }, tx);
+        var soDong = 0;
+        foreach (var ma in (dsMa ?? new()).Where(m => m > 0).Distinct().Order())
+            soDong += DataProvider.ExecuteNonQuery("""
+                UPDATE dbo.PHIEUTHUE SET TrangThai = @den
+                WHERE MaPhieuThue = @ma AND TrangThai = @tu
+                  AND NOT EXISTS (SELECT 1 FROM dbo.CTHOADON WHERE MaPhieuThue = @ma)
+                """, new { ma, tu, den }, tx);
+        return soDong;
     }
 
     /// <summary>
     /// Lấy dữ liệu tính tiền cho các phiếu thuê (MH08): MaPhong, TenPhong, MaLoaiPhong, DonGia hiện hành,
     /// NgayBatDauThue, SoKhach (COUNT khách) và CoKhachNuocNgoai (có khách loại ApDungHeSo = 1).
     /// Khi tx là null (tạm tính) chỉ lấy phiếu đang thuê (TrangThai = 1); trong giao dịch cho phép đọc cả trạng thái 2.
+    /// FORCESEEK để chỉ đọc đúng các phiếu trong danh sách, không phải chờ phiếu người khác đang thanh toán.
     /// </summary>
     public List<CTHoaDonDTO> LayDuLieuTinhTien(List<int> dsMa, GiaoDich? tx = null)
     {
@@ -124,7 +126,7 @@ public class PhieuThueDAL
             @"SELECT pt.MaPhieuThue, pt.MaPhong, p.TenPhong, p.MaLoaiPhong, lp.DonGia, pt.NgayBatDauThue,
                      COUNT(k.MaKhachLuuTru) AS SoKhach,
                      MAX(CASE WHEN lk.ApDungHeSo = 1 THEN 1 ELSE 0 END) AS CoKhachNuocNgoai
-              FROM dbo.PHIEUTHUE pt
+              FROM dbo.PHIEUTHUE pt WITH (FORCESEEK)
               JOIN dbo.PHONG p ON p.MaPhong = pt.MaPhong
               JOIN dbo.LOAIPHONG lp ON lp.MaLoaiPhong = p.MaLoaiPhong
               LEFT JOIN dbo.KHACHLUUTRU k ON k.MaPhieuThue = pt.MaPhieuThue

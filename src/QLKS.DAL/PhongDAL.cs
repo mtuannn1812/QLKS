@@ -1,5 +1,4 @@
 using System.Data;
-using System.Text.Json;
 using QLKS.DTO;
 
 namespace QLKS.DAL;
@@ -78,16 +77,17 @@ public class PhongDAL
         return Convert.ToInt32(ma);
     }
 
-    /// <summary>Đổi tình trạng phòng có điều kiện trong giao dịch và trả số dòng cập nhật được (dùng cho MH05, MH07, MH08).</summary>
+    /// <summary>
+    /// Đổi tình trạng phòng có điều kiện trong giao dịch và trả số dòng cập nhật được (dùng cho MH05, MH07, MH08).
+    /// Đổi từng phòng theo khóa chính, mã nhỏ trước, để các giao dịch cùng lúc không phải chờ phòng của nhau.
+    /// </summary>
     public int CapNhatTinhTrang(List<int> dsMaPhong, byte tu, byte den, GiaoDich tx)
     {
-        if (dsMaPhong is null || dsMaPhong.Count == 0) return 0;
-        var danhSach = JsonSerializer.Serialize(dsMaPhong.Distinct().ToList());
-        return DataProvider.ExecuteNonQuery(
-            @"UPDATE dbo.PHONG
-              SET TinhTrang = @den
-              WHERE TinhTrang = @tu
-                AND MaPhong IN (SELECT MaPhong FROM OPENJSON(@danhSach) WITH (MaPhong int '$'))",
-            new { tu, den, danhSach }, tx);
+        var soDong = 0;
+        foreach (var maPhong in (dsMaPhong ?? new()).Distinct().Order())
+            soDong += DataProvider.ExecuteNonQuery(
+                "UPDATE dbo.PHONG SET TinhTrang = @den WHERE MaPhong = @maPhong AND TinhTrang = @tu",
+                new { maPhong, tu, den }, tx);
+        return soDong;
     }
 }
