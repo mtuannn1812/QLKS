@@ -59,6 +59,13 @@ KiemTra("PT04 Không có phiếu nào vẫn là trang 1/1", PhieuThueBUS.ChiaTra
 KiemTra("PT05 Số trang quá lớn được đưa về trang cuối", PhieuThueBUS.ChiaTrang(120, 99), (3, 3));
 KiemTra("PT05 Số trang bằng 0 được đưa về trang đầu", PhieuThueBUS.ChiaTrang(120, 0), (1, 3));
 
+// PT06: chỗ bắt đầu đọc một trang; kết quả là (số phiếu bỏ qua, số phiếu cần đọc, có đọc ngược từ cuối lên không)
+KiemTra("PT06 Trang ở nửa đầu được đọc từ đầu danh sách", PhieuThueBUS.ViTriDoc(100000, 3), (100, 50, false));
+KiemTra("PT06 Trang cuối được đọc ngược từ cuối lên", PhieuThueBUS.ViTriDoc(100000, 2000), (0, 50, true));
+KiemTra("PT06 Trang cuối chưa đầy chỉ đọc số phiếu còn lại", PhieuThueBUS.ViTriDoc(120, 3), (0, 20, true));
+KiemTra("PT06 Trang áp cuối bỏ qua đúng số phiếu của trang cuối", PhieuThueBUS.ViTriDoc(120, 2), (20, 50, true));
+KiemTra("PT06 Danh sách chỉ có một trang", PhieuThueBUS.ViTriDoc(7, 1), (0, 7, false));
+
 // MK01-MK02: băm mật khẩu
 var muoi = MatKhauHelper.TaoMuoi();
 var hash = MatKhauHelper.Bam("matkhau123", muoi);

@@ -25,8 +25,6 @@ public class PhieuThueDAL
               WHERE k.MaPhieuThue = pt.MaPhieuThue AND k.TenKhach LIKE @tenKhach))
         """;
 
-    private const string ThuTuTraCuu = "ORDER BY pt.NgayBatDauThue DESC, pt.MaPhieuThue DESC";
-
     /// <summary>
     /// RECOMPILE để SQL Server lập kế hoạch theo đúng điều kiện đang nhập, bỏ các điều kiện để trống.
     /// MAX_GRANT_PERCENT giữ câu lệnh xin ít bộ nhớ: khi máy gần hết RAM, câu xin nhiều phải chờ tới 30 giây rồi báo lỗi.
@@ -51,7 +49,11 @@ public class PhieuThueDAL
 
     /// <summary>Đọc hết phiếu khớp tiêu chí. Màn hình danh sách dùng bản đọc từng trang bên dưới.</summary>
     public List<PhieuThueDTO> TraCuu(TieuChiPhieuDTO tc)
-        => DataProvider.ExecuteQuery($"{TruyVanPhieu} {DieuKienTraCuu} {ThuTuTraCuu}", ThamSoTraCuu(tc))
+        => DataProvider.ExecuteQuery($"""
+            {TruyVanPhieu}
+            {DieuKienTraCuu}
+            ORDER BY pt.NgayBatDauThue DESC, pt.MaPhieuThue DESC
+            """, ThamSoTraCuu(tc))
             .Rows.Cast<DataRow>().Select(DocPhieu).ToList();
 
     public int DemTraCuu(TieuChiPhieuDTO tc)
@@ -60,21 +62,26 @@ public class PhieuThueDAL
 
     /// <summary>
     /// Đọc một trang, cùng thứ tự với bản đọc hết. Tìm mã phiếu của trang trước, rồi mới ghép tên phòng và người lập,
-    /// để không phải sắp xếp cả danh sách với đủ cột.
+    /// để không phải sắp xếp cả danh sách với đủ cột. Khi tuCuoi = true thì boQua đếm từ phiếu cuối danh sách lên.
     /// </summary>
-    public List<PhieuThueDTO> TraCuu(TieuChiPhieuDTO tc, int boQua, int soDong)
-        => DataProvider.ExecuteQuery($"""
+    public List<PhieuThueDTO> TraCuu(TieuChiPhieuDTO tc, int boQua, int soDong, bool tuCuoi = false)
+    {
+        var chieu = tuCuoi ? "ASC" : "DESC";
+        var ds = DataProvider.ExecuteQuery($"""
             WITH trang AS (
                 SELECT pt.MaPhieuThue, pt.NgayBatDauThue FROM dbo.PHIEUTHUE pt
                 {DieuKienTraCuu}
-                {ThuTuTraCuu}
+                ORDER BY pt.NgayBatDauThue {chieu}, pt.MaPhieuThue {chieu}
                 OFFSET @boQua ROWS FETCH NEXT @soDong ROWS ONLY)
             {TruyVanPhieu}
             JOIN trang ON trang.MaPhieuThue = pt.MaPhieuThue
-            ORDER BY trang.NgayBatDauThue DESC, trang.MaPhieuThue DESC
+            ORDER BY trang.NgayBatDauThue {chieu}, trang.MaPhieuThue {chieu}
             {TuyChonTraCuu}
             """, ThamSoTraCuu(tc, boQua, soDong))
             .Rows.Cast<DataRow>().Select(DocPhieu).ToList();
+        if (tuCuoi) ds.Reverse();
+        return ds;
+    }
 
     public List<PhongDTO> LayPhongTraCuu()
         => DataProvider.ExecuteQuery("SELECT MaPhong, TenPhong FROM dbo.PHONG ORDER BY TenPhong, MaPhong")
