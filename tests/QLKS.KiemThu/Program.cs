@@ -79,6 +79,25 @@ KiemTra("PT01 Hộ chiếu có chữ cái", KiemTraGiayTo("P1234567").ThanhCong,
 KiemTra("PT01 CMND 12 chữ số", KiemTraGiayTo("079201000123").ThanhCong, true);
 KiemTra("PT02 Ký tự khác chữ và số bị từ chối", KiemTraGiayTo("P123-4567").ThanhCong, false);
 
+// PT03-PT05: chia trang danh sách phiếu thuê, mỗi trang 50 phiếu; kết quả là (trang đang xem, tổng số trang)
+KiemTra("PT03 50 phiếu vừa đủ một trang", PhieuThueBUS.ChiaTrang(50, 1), (1, 1));
+KiemTra("PT03 51 phiếu sang trang thứ hai", PhieuThueBUS.ChiaTrang(51, 2), (2, 2));
+KiemTra("PT03 100.000 phiếu chia thành 2.000 trang", PhieuThueBUS.ChiaTrang(100000, 1000), (1000, 2000));
+KiemTra("PT04 Không có phiếu nào vẫn là trang 1/1", PhieuThueBUS.ChiaTrang(0, 1), (1, 1));
+KiemTra("PT05 Số trang quá lớn được đưa về trang cuối", PhieuThueBUS.ChiaTrang(120, 99), (3, 3));
+KiemTra("PT05 Số trang bằng 0 được đưa về trang đầu", PhieuThueBUS.ChiaTrang(120, 0), (1, 3));
+
+// PT06: ngày bắt đầu gõ nhầm năm; SQL Server chỉ nhận ngày từ năm 1753
+string? LoiNgayBatDau(DateTime ngay) => new PhieuThueBUS(PhienLamViec.ChuaDangNhap).KiemTraPhieu(new PhieuThueDTO
+{
+    MaPhong = 1,
+    NgayBatDauThue = ngay,
+    DanhSachKhach = new() { new() { TenKhach = "Nguyễn Văn An", MaLoaiKhach = 1, CMND = "079201000123", DiaChi = "TP.HCM" } }
+}).TruongLoi;
+KiemTra("PT06 Gõ nhầm 2026 thành 0226 bị báo lỗi ở ô ngày", LoiNgayBatDau(new DateTime(226, 12, 29)) ?? "", "NgayBatDauThue");
+KiemTra("PT06 Ngày cuối năm 1752 bị báo lỗi ở ô ngày", LoiNgayBatDau(new DateTime(1752, 12, 31)) ?? "", "NgayBatDauThue");
+KiemTra("PT06 Ngày đầu năm 1753 lưu được", LoiNgayBatDau(new DateTime(1753, 1, 1)) ?? "", "");
+
 // MK01-MK02: băm mật khẩu
 var muoi = MatKhauHelper.TaoMuoi();
 var hash = MatKhauHelper.Bam("matkhau123", muoi);

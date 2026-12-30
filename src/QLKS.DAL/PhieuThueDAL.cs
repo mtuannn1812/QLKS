@@ -14,6 +14,20 @@ public class PhieuThueDAL
         JOIN dbo.TAIKHOAN tk ON tk.MaTaiKhoan = pt.MaNguoiLap
         """;
 
+    // Vietnamese_CI_AS coi Th, Tr, Ng... là một chữ nên gõ "Nguyễn Văn T" không ra "Nguyễn Văn Thành".
+    // Latin1_General_100_CI_AI tìm được từng chữ cái và cả khi gõ không dấu.
+    private const string DieuKienTraCuu = """
+        WHERE (@soPhieu IS NULL OR pt.MaPhieuThue = @soPhieu)
+          AND (@MaPhong IS NULL OR pt.MaPhong = @MaPhong)
+          AND (@TrangThai IS NULL OR pt.TrangThai = @TrangThai)
+          AND (@TuNgay IS NULL OR pt.NgayBatDauThue >= @TuNgay)
+          AND (@DenNgay IS NULL OR pt.NgayBatDauThue <= @DenNgay)
+          AND (@tenKhach IS NULL OR EXISTS (
+              SELECT 1 FROM dbo.KHACHLUUTRU k
+              WHERE k.MaPhieuThue = pt.MaPhieuThue
+                AND CHARINDEX(@tenKhach, k.TenKhach COLLATE Latin1_General_100_CI_AI) > 0))
+        """;
+
     public int Them(PhieuThueDTO p, GiaoDich tx)
         => Convert.ToInt32(DataProvider.ExecuteScalar("""
             INSERT INTO dbo.PHIEUTHUE (MaPhong, NgayBatDauThue, TrangThai, MaNguoiLap)
@@ -30,20 +44,45 @@ public class PhieuThueDAL
             TruyVanPhieu.Replace("dbo.PHIEUTHUE pt", "dbo.PHIEUTHUE pt WITH (HOLDLOCK)") + " WHERE pt.MaPhieuThue = @ma",
             new { ma }, tx).Rows.Cast<DataRow>().Select(DocPhieu).SingleOrDefault();
 
+    /// <summary>Đọc hết phiếu khớp tiêu chí. Màn hình danh sách dùng bản đọc từng trang bên dưới.</summary>
     public List<PhieuThueDTO> TraCuu(TieuChiPhieuDTO tc)
-        => DataProvider.ExecuteQuery(TruyVanPhieu + " " + """
-            WHERE (@soPhieu IS NULL OR pt.MaPhieuThue = @soPhieu)
-              AND (@MaPhong IS NULL OR pt.MaPhong = @MaPhong)
-              AND (@TrangThai IS NULL OR pt.TrangThai = @TrangThai)
-              AND (@TuNgay IS NULL OR pt.NgayBatDauThue >= @TuNgay)
-              AND (@DenNgay IS NULL OR pt.NgayBatDauThue <= @DenNgay)
-              AND (@tenKhach IS NULL OR EXISTS (
-                  SELECT 1 FROM dbo.KHACHLUUTRU k
-                  WHERE k.MaPhieuThue = pt.MaPhieuThue AND CHARINDEX(@tenKhach, k.TenKhach) > 0))
+        => DataProvider.ExecuteQuery($"""
+            {TruyVanPhieu}
+            {DieuKienTraCuu}
             ORDER BY pt.NgayBatDauThue DESC, pt.MaPhieuThue DESC
-            """, new { soPhieu = DocSoPhieu(tc.SoPhieu), tc.MaPhong, tc.TrangThai,
-                TuNgay = tc.TuNgay?.Date, DenNgay = tc.DenNgay?.Date, tenKhach = BoTrong(tc.TenKhach) })
+            """, ThamSoTraCuu(tc))
             .Rows.Cast<DataRow>().Select(DocPhieu).ToList();
+
+    /// <summary>
+    /// Đọc một trang và đếm tổng số phiếu khớp tiêu chí, cùng thứ tự với bản đọc hết. Số trang quá lớn được đưa về trang cuối.
+    /// Dò tên khách là việc lâu nhất nên chỉ lọc một lần: đánh số thứ tự các phiếu khớp vào bảng tạm, rồi đếm và lấy trang từ đó.
+    /// </summary>
+    public (List<PhieuThueDTO> DanhSach, int TongSo) TraCuu(TieuChiPhieuDTO tc, int trang, int soDong)
+    {
+        // RECOMPILE để SQL Server lập kế hoạch theo đúng điều kiện đang nhập, bỏ các điều kiện để trống.
+        // Khi máy gần hết RAM, câu lệnh xin nhiều bộ nhớ phải chờ tới 30 giây rồi báo lỗi. MAX_GRANT_PERCENT và LOOP JOIN
+        // giữ cho phần xin cấp nhỏ nhất có thể; cũng vì vậy các phiếu của trang được sắp thứ tự sau khi đọc, không dùng ORDER BY.
+        var dong = DataProvider.ExecuteQuery($"""
+            SELECT pt.MaPhieuThue, ROW_NUMBER() OVER (ORDER BY pt.NgayBatDauThue DESC, pt.MaPhieuThue DESC) AS STT
+            INTO #khop
+            FROM dbo.PHIEUTHUE pt
+            {DieuKienTraCuu}
+            OPTION (RECOMPILE, MAX_GRANT_PERCENT = 1);
+
+            DECLARE @tongSo int = @@ROWCOUNT;
+            DECLARE @soTrang int = (@tongSo + @soDong - 1) / @soDong;
+            IF @trang > @soTrang SET @trang = @soTrang;
+
+            SELECT trang.*, @tongSo AS TongSo
+            FROM ({TruyVanPhieu}
+                JOIN #khop ON #khop.MaPhieuThue = pt.MaPhieuThue
+                WHERE #khop.STT > (@trang - 1) * @soDong AND #khop.STT <= @trang * @soDong) trang
+            OPTION (LOOP JOIN);
+            """, ThamSoTraCuu(tc, trang, soDong)).Rows.Cast<DataRow>().ToList();
+
+        return (dong.Select(DocPhieu).OrderByDescending(p => p.NgayBatDauThue).ThenByDescending(p => p.MaPhieuThue).ToList(),
+            dong.Count == 0 ? 0 : dong[0].Lay<int>("TongSo"));
+    }
 
     public List<PhongDTO> LayPhongTraCuu()
         => DataProvider.ExecuteQuery("SELECT MaPhong, TenPhong FROM dbo.PHONG ORDER BY TenPhong, MaPhong")
@@ -79,6 +118,12 @@ public class PhieuThueDAL
         TenNguoiLap = r.Lay<string>("TenNguoiLap"),
         NgayLap = r.Lay<DateTime>("NgayLap"),
         PhienBan = r.LayBytes("PhienBan")
+    };
+
+    private static object ThamSoTraCuu(TieuChiPhieuDTO tc, int trang = 1, int soDong = 0) => new
+    {
+        soPhieu = DocSoPhieu(tc.SoPhieu), tc.MaPhong, tc.TrangThai, TuNgay = tc.TuNgay?.Date,
+        DenNgay = tc.DenNgay?.Date, tenKhach = BoTrong(tc.TenKhach), trang, soDong
     };
 
     private static string? BoTrong(string? giaTri) => string.IsNullOrWhiteSpace(giaTri) ? null : giaTri.Trim();

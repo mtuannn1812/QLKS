@@ -77,7 +77,7 @@ public class PhieuThueController : Controller
     [HttpGet, CanQuyen("UC10.1")]
     public IActionResult DanhSach([Bind("SoPhieu", "MaPhong", "TenKhach", "TrangThai")] TieuChiPhieuDTO tieuChi,
         [FromQuery(Name = "TuNgay")] string? tuNgay, [FromQuery(Name = "DenNgay")] string? denNgay,
-        int? id, bool tim = false)
+        int? id, int trang = 1, bool tim = false)
     {
         var bus = TaoBUS();
         if (!string.IsNullOrWhiteSpace(tieuChi.SoPhieu))
@@ -108,7 +108,7 @@ public class PhieuThueController : Controller
                 TuNgayNhap = NgayNhapView.DinhDang(tieuChi.TuNgay, tuNgay),
                 DenNgayNhap = NgayNhapView.DinhDang(tieuChi.DenNgay, denNgay),
                 Phong = bus.LayPhongTraCuu(),
-                KetQua = ModelState.IsValid ? bus.TraCuu(tieuChi) : new(),
+                KetQua = ModelState.IsValid ? bus.TraCuu(tieuChi, trang) : TrangPhieu.Rong,
                 ChiTiet = chiTiet,
                 HoaDon = chiTiet?.TrangThai == 2 ? new HoaDonBUS(User.LayPhien()).LayHoaDonCuaPhieu(chiTiet.MaPhieuThue) : null,
                 LichSu = chiTiet is null ? new() : bus.LayLichSuPhieu(chiTiet.MaPhieuThue),
@@ -245,8 +245,9 @@ public class PhieuThueController : Controller
         }
 
         // Giữ tương thích với liên kết tra cứu đã tạo ở định dạng ISO.
+        // Kiểu datetime của SQL Server bắt đầu từ năm 1753, nên năm gõ nhầm như 0226 phải báo lỗi ngay tại đây.
         if (DateTime.TryParseExact(giaTri.Trim(), new[] { "dd/MM/yyyy", "yyyy-MM-dd" },
-            CultureInfo.InvariantCulture, DateTimeStyles.None, out var ngay))
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var ngay) && ngay.Year >= 1753)
             return ngay;
 
         ModelState.AddModelError(truong, $"{nhan} phải là ngày hợp lệ theo định dạng dd/MM/yyyy.");
