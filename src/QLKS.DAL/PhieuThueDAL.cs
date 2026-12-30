@@ -112,7 +112,6 @@ public class PhieuThueDAL
     /// Lấy dữ liệu tính tiền cho các phiếu thuê (MH08): MaPhong, TenPhong, MaLoaiPhong, DonGia hiện hành,
     /// NgayBatDauThue, SoKhach (COUNT khách) và CoKhachNuocNgoai (có khách loại ApDungHeSo = 1).
     /// Khi tx là null (tạm tính) chỉ lấy phiếu đang thuê (TrangThai = 1); trong giao dịch cho phép đọc cả trạng thái 2.
-    /// FORCESEEK để chỉ đọc đúng các phiếu trong danh sách, không phải chờ phiếu người khác đang thanh toán.
     /// </summary>
     public List<CTHoaDonDTO> LayDuLieuTinhTien(List<int> dsMa, GiaoDich? tx = null)
     {
@@ -122,11 +121,15 @@ public class PhieuThueDAL
         var danhSach = System.Text.Json.JsonSerializer.Serialize(danhSachMa);
         var chiDangThue = tx is null ? 1 : 0;
 
+        // Trong giao dịch, phiếu cần đọc do chính giao dịch này khóa. READPAST bỏ qua phiếu người khác đang khóa,
+        // nên hai người thanh toán cùng lúc không phải chờ nhau.
+        var boQuaPhieuBiKhoa = tx is null ? "" : "WITH (READPAST)";
+
         var bang = DataProvider.ExecuteQuery(
-            @"SELECT pt.MaPhieuThue, pt.MaPhong, p.TenPhong, p.MaLoaiPhong, lp.DonGia, pt.NgayBatDauThue,
+            $@"SELECT pt.MaPhieuThue, pt.MaPhong, p.TenPhong, p.MaLoaiPhong, lp.DonGia, pt.NgayBatDauThue,
                      COUNT(k.MaKhachLuuTru) AS SoKhach,
                      MAX(CASE WHEN lk.ApDungHeSo = 1 THEN 1 ELSE 0 END) AS CoKhachNuocNgoai
-              FROM dbo.PHIEUTHUE pt WITH (FORCESEEK)
+              FROM dbo.PHIEUTHUE pt {boQuaPhieuBiKhoa}
               JOIN dbo.PHONG p ON p.MaPhong = pt.MaPhong
               JOIN dbo.LOAIPHONG lp ON lp.MaLoaiPhong = p.MaLoaiPhong
               LEFT JOIN dbo.KHACHLUUTRU k ON k.MaPhieuThue = pt.MaPhieuThue
