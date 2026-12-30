@@ -4,6 +4,11 @@ body { background: #f3f3f3; color: #1b1b1b; min-height: 100vh; display: flex; fl
 main { flex: 1; }
 
 .thanh-menu { background: #1f2328; }
+.thanh-menu .navbar-nav .nav-link { color: #fff; border-radius: 4px; padding: .5rem .6rem; margin: 0 -.6rem; }
+.thanh-menu .navbar-nav .nav-link:hover, .thanh-menu .navbar-nav .nav-link:focus { color: #fff; background: rgba(255, 255, 255, .1); }
+.thanh-menu .navbar-nav .nav-link.dang-mo { background: rgba(255, 255, 255, .2); font-weight: 600; }
+.thanh-menu .dropdown-item.dang-mo { background: #e9eaec; font-weight: 600; }
+@media (min-width: 992px) { .thanh-menu .navbar-nav { gap: .15rem; } .thanh-menu .navbar-nav .nav-link { padding: .4rem .7rem; margin: 0; } }
 .thanh-trang-thai { border-top: 1px solid #d6d9de; background: #f0f0f0; font-size: .85rem; padding: .35rem 0; color: #333; }
 
 .tieu-de { font-size: 1.9rem; font-weight: 700; margin-bottom: 1rem; }
@@ -36,3 +41,39 @@ main { flex: 1; }
 .khung-dang-nhap { max-width: 460px; margin: 3rem auto; background: #fff; border: 1px solid #d6d9de; padding: 2rem; }
 .khung-dang-nhap.rong { max-width: 720px; }
 .khung-cho { border-style: dashed; }
+
+/* Sơ đồ phòng (màn hình chính): mỗi loại phòng một hàng, ô có khách nền cam nhạt */
+.dau-so-do { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-bottom: 1.25rem; }
+.dau-so-do .tieu-de { margin: 0 auto 0 0; }
+.dau-so-do .btn { min-width: 0; }
+.dau-so-do .form-control { width: 250px; }
+.btn-check:checked + .btn-phu { background: #1f2328; border-color: #1f2328; color: #fff; }
+
+.loai-phong { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 1rem; margin-bottom: 1rem; }
+.dau-loai h2 { font-size: 1.25rem; font-weight: 700; margin: .5rem 0 .15rem; overflow-wrap: anywhere; }
+.dau-loai p { color: #4a4f55; margin: 0; }
+.cac-phong { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .75rem; }
+
+.o-phong { display: flex; flex-direction: column; background: #fff; border: 1px solid #d0d4d9; border-radius: 6px; padding: .6rem .8rem .75rem; }
+.o-phong.co-khach { background: #fff1e6; border-color: #efc09c; }
+.o-phong header { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.o-phong header span { white-space: nowrap; }
+.o-phong h3 { font-size: 1.5rem; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+.o-phong p { margin: 0; overflow-wrap: anywhere; }
+.o-phong .khach { font-weight: 600; }
+.o-phong .tam-tinh { display: flex; justify-content: space-between; }
+.o-phong .cac-nut { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; padding-top: .5rem; }
+.o-phong .btn { min-width: 0; padding: .22rem .6rem; font-size: .95rem; }
+
+@media (max-width: 991.98px) {
+    .loai-phong { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+    .dau-loai { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; }
+    .dau-so-do .form-control { width: 100%; }
+}
+@media (max-width: 480px) {
+    .dau-so-do .btn-group { width: 100%; }
+    .cac-phong { grid-template-columns: minmax(0, 1fr); }
+    .o-phong .btn { padding: .45rem .8rem; }
+    .o-phong:not(.co-khach) { flex-direction: row; align-items: center; justify-content: space-between; gap: .5rem; }
+    .o-phong:not(.co-khach) .cac-nut { margin: 0; padding: 0; }
+}

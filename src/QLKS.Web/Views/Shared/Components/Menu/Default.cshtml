@@ -1,13 +1,25 @@
 @model List<(string Nhom, List<ManHinh> Muc)>
+@{
+    var mucDangMo = ViewBag.MucDangMo as ManHinh;
+    var nhomDangMo = ViewBag.NhomDangMo as string;
+}
 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
     @foreach (var nhom in Model)
     {
+        var lopNhom = nhom.Nhom == nhomDangMo ? "nav-link dang-mo" : "nav-link";
+        if (nhom.Muc.Count == 1)
+        {
+            <li class="nav-item">
+                <a class="@lopNhom" href="@nhom.Muc[0].DuongDan" aria-current="@(nhom.Muc[0] == mucDangMo ? "page" : null)">@nhom.Nhom</a>
+            </li>
+            continue;
+        }
         <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">@nhom.Nhom</a>
+            <a class="@lopNhom dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">@nhom.Nhom</a>
             <ul class="dropdown-menu">
                 @foreach (var m in nhom.Muc)
                 {
-                    <li><a class="dropdown-item" href="@m.DuongDan">@m.Ten</a></li>
+                    <li><a class="dropdown-item @(m == mucDangMo ? "dang-mo" : null)" href="@m.DuongDan" aria-current="@(m == mucDangMo ? "page" : null)">@m.Ten</a></li>
                 }
             </ul>
         </li>

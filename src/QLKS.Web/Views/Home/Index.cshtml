@@ -1,25 +1,118 @@
-@model PhienLamViec
+@using QLKS.Web.Models
+@model SoDoPhongView?
 @{
-    ViewData["Title"] = "Màn hình chính";
-    var quyen = (List<string>)ViewBag.Quyen;
-    // Lối tắt nghiệp vụ theo Bảng 3.58: chỉ hiện khi có quyền
-    var loiTat = new[]
-    {
-        ("UC03", "Tra cứu phòng", "/Phong/TraCuu"),
-        ("UC02", "Lập phiếu thuê", "/PhieuThue/Lap"),
-        ("UC10.1", "Danh sách phiếu", "/PhieuThue/DanhSach"),
-        ("UC04", "Thanh toán", "/HoaDon/Lap"),
-    };
-    bool dauTien = true;
+    var loi = ViewBag.Loi as string;
+    bool coSoDo = Model is not null || loi is not null;
+    ViewData["Title"] = coSoDo ? "Sơ đồ phòng" : "Màn hình chính";
 }
-<h1 class="tieu-de">Màn hình chính</h1>
-<p class="dong-phu">Xin chào @Model.HoTen. Chọn chức năng trên menu hoặc dùng lối tắt dưới đây.</p>
+@if (!coSoDo)
+{
+    <h1 class="tieu-de">Màn hình chính</h1>
+    <p class="dong-phu">Xin chào @User.LayPhien().HoTen. Chọn chức năng trên menu.</p>
+    return;
+}
 
-<div class="d-flex flex-wrap gap-2 mb-4">
-    @foreach (var (ma, ten, url) in loiTat)
+<div class="dau-so-do">
+    <h1 class="tieu-de">Sơ đồ phòng</h1>
+    @if (Model?.SoPhong > 0)
     {
-        if (!quyen.Contains(ma)) { continue; }
-        <a class="btn @(dauTien ? "btn-chinh" : "btn-phu")" href="@url">@ten</a>
-        dauTien = false;
+        var goiY = Model.DuocThanhToan ? "Tìm phòng hoặc tên khách" : "Tìm phòng";
+        <div class="btn-group" role="group" aria-label="Lọc theo tình trạng">
+            <input type="radio" class="btn-check" name="locTinhTrang" id="radTatCa" value="" checked />
+            <label class="btn btn-phu" for="radTatCa">Tất cả (@Model.SoPhong)</label>
+            <input type="radio" class="btn-check" name="locTinhTrang" id="radTrong" value="trong" />
+            <label class="btn btn-phu" for="radTrong">Trống (@Model.SoPhongTrong)</label>
+            <input type="radio" class="btn-check" name="locTinhTrang" id="radDaThue" value="thue" />
+            <label class="btn btn-phu" for="radDaThue">Đã thuê (@(Model.SoPhong - Model.SoPhongTrong))</label>
+        </div>
+        <input id="txtTimPhong" type="search" class="form-control" placeholder="@goiY" aria-label="@goiY" />
     }
 </div>
+
+@if (Model is null)
+{
+    <div class="alert alert-danger" role="alert"><strong>Lỗi:</strong> @loi</div>
+    return;
+}
+@if (Model.SoPhong == 0)
+{
+    <p>Chưa có phòng nào trong hệ thống.</p>
+    if (Model.DuocThemPhong)
+    {
+        <a asp-controller="Phong" asp-action="DanhMuc" class="btn btn-chinh">Thêm phòng</a>
+    }
+    return;
+}
+
+@foreach (var loai in Model.CacLoai)
+{
+    <section class="loai-phong">
+        <div class="dau-loai">
+            <h2>Loại @loai.Loai.TenLoaiPhong</h2>
+            <p>@loai.Loai.DonGia.ToString("N0") đồng/ngày</p>
+            <p>@loai.SoPhongTrong phòng trống</p>
+            @if (!loai.Loai.ConApDung)
+            {
+                <p>Đã ngừng áp dụng</p>
+            }
+        </div>
+        <div class="cac-phong">
+            @foreach (var o in loai.CacPhong)
+            {
+                var phieu = o.Phieu;
+                var khach = phieu?.DanhSachKhach ?? new List<KhachLuuTruDTO>();
+                <article class="o-phong @(o.DaThue ? "co-khach" : null)">
+                    <header>
+                        <h3>@o.Phong.TenPhong</h3>
+                        <span class="@(o.DaThue ? "tt-dathue" : "tt-trong")">@(o.DaThue ? "Đã thuê" : "Trống")</span>
+                    </header>
+                    @if (khach.Count > 0)
+                    {
+                        <p class="khach"><span class="ten-khach">@khach[0].TenKhach</span>@(khach.Count > 1 ? $" và {khach.Count - 1} khách" : "")</p>
+                    }
+                    @if (khach.Count > 1)
+                    {
+                        @* Chỉ hiện khi ô tìm khớp tên một người đi cùng *@
+                        <p class="di-cung" hidden>Đi cùng: <span class="ten-khach">@string.Join(", ", khach.Skip(1).Select(k => k.TenKhach))</span></p>
+                    }
+                    @if (phieu is not null)
+                    {
+                        <p>Từ @phieu.NgayBatDauThue.ToString("dd/MM/yyyy")@(o.TamTinh is null ? "" : $", {o.TamTinh.SoNgayThue} ngày")</p>
+                    }
+                    @if (o.TamTinh is not null)
+                    {
+                        <p class="tam-tinh">Tạm tính <strong>@o.TamTinh.ThanhTien.ToString("N0") đồng</strong></p>
+                    }
+                    <div class="cac-nut">
+                        @if (phieu is not null && Model.DuocThanhToan)
+                        {
+                            <a asp-controller="HoaDon" asp-action="Lap" asp-route-maPhieu="@phieu.MaPhieuThue"
+                               class="btn btn-chinh" aria-label="Thanh toán phòng @o.Phong.TenPhong">Thanh toán</a>
+                        }
+                        @if (phieu is not null && Model.DuocXemPhieu)
+                        {
+                            <a asp-controller="PhieuThue" asp-action="DanhSach" asp-route-id="@phieu.MaPhieuThue" asp-route-SoPhieu="@phieu.SoPhieu" asp-fragment="chi-tiet"
+                               class="btn btn-phu" aria-label="Xem phiếu phòng @o.Phong.TenPhong">Xem phiếu</a>
+                        }
+                        @if (o.LapDuoc)
+                        {
+                            <a asp-controller="PhieuThue" asp-action="Lap" asp-route-maPhong="@o.Phong.MaPhong"
+                               class="btn btn-phu" aria-label="Lập phiếu thuê phòng @o.Phong.TenPhong">Lập phiếu</a>
+                        }
+                        else if (!o.DaThue && Model.DuocLapPhieu)
+                        {
+                            <span title="@(loai.Loai.ConApDung ? null : "Loại phòng này đã ngừng áp dụng.")">
+                                <button type="button" class="btn btn-phu" disabled>Lập phiếu</button>
+                            </span>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}
+<p id="lblKhongCoPhong" role="status" hidden>Không có phòng nào phù hợp.</p>
+
+@section Scripts {
+    <script src="~/js/so-do-phong.js" asp-append-version="true"></script>
+}

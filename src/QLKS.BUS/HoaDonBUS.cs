@@ -71,20 +71,23 @@ public class HoaDonBUS
         if (danhSachMa.Count == 0) return new HoaDonDTO { NgayLap = DateTime.Today };
 
         var ngayLap = DateTime.Today;
+        // Đọc tham số một lần cho cả danh sách: sơ đồ phòng tạm tính hàng trăm phiếu trong một lần mở trang.
+        var thamSo = new QuyDinhBUS(_phien).LayTatCaThamSo().ToDictionary(t => t.TenThamSo, t => t.GiaTri);
+        var tinhTien = new TinhTienBUS(ten => thamSo[ten]);
         var chiTiet = _phieuDal.LayDuLieuTinhTien(danhSachMa);
         foreach (var ct in chiTiet)
         {
             if (ct.NgayBatDauThue.Date > ngayLap)
                 continue;
-            ct.SoNgayThue = _tinhTien.TinhSoNgayThue(ct.NgayBatDauThue, ngayLap);
-            _tinhTien.TinhThanhTien(ct);
+            ct.SoNgayThue = tinhTien.TinhSoNgayThue(ct.NgayBatDauThue, ngayLap);
+            tinhTien.TinhThanhTien(ct);
         }
 
         return new HoaDonDTO
         {
             NgayLap = ngayLap,
             ChiTiet = chiTiet,
-            TriGia = _tinhTien.TinhTriGia(chiTiet),
+            TriGia = tinhTien.TinhTriGia(chiTiet),
         };
     }
 
