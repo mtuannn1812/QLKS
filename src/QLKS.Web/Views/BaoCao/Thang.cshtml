@@ -41,7 +41,8 @@
 
 @if (Model is not null)
 {
-    <section class="border bg-white p-3" aria-labelledby="tieu-de-bm5">
+    <section id="ketQuaBaoCao" class="border bg-white p-3" aria-labelledby="tieu-de-bm5"
+             data-thang="@Model.Thang" data-nam="@Model.Nam">
         <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
             <div>
                 <h2 id="tieu-de-bm5" class="h5 mb-1">Báo cáo doanh thu tháng @Model.Thang.ToString("D2")/@Model.Nam</h2>
@@ -101,4 +102,39 @@
             </div>
         }
     </section>
+
+    <section id="chuaLapBaoCao" class="border bg-white p-3" hidden>
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+            <p class="text-secondary mb-0" role="status">Chưa lập báo cáo cho kỳ vừa chọn. Bấm <strong>Lập báo cáo</strong> để xem kết quả.</p>
+            @if (coQuyenXuatExcel)
+            {
+                <button type="button" class="btn btn-phu" disabled>Xuất Excel (.xlsx)</button>
+            }
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const ketQua = document.getElementById('ketQuaBaoCao');
+            if (!ketQua) return;
+            const chuaLap = document.getElementById('chuaLapBaoCao');
+            const thang = document.getElementById('thang');
+            const nam = document.getElementById('nam');
+
+            // Đổi kỳ thì kết quả đang hiện không còn đúng kỳ đã chọn: ẩn đi cho tới khi bấm Lập báo cáo.
+            function boKetQuaCu() {
+                ketQua.hidden = true;
+                chuaLap.hidden = false;
+            }
+            thang.addEventListener('change', boKetQuaCu);
+            nam.addEventListener('input', boKetQuaCu);
+
+            // Bấm Back: trình duyệt có thể tự điền lại kỳ đã đổi trước đó.
+            window.addEventListener('pageshow', function () {
+                if (thang.value !== ketQua.dataset.thang || nam.value !== ketQua.dataset.nam) boKetQuaCu();
+            });
+        })();
+    </script>
 }

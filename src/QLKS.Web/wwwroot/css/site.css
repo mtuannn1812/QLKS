@@ -10,6 +10,7 @@ main { flex: 1; }
 .dong-phu { color: #6b6f76; margin-bottom: 1.25rem; }
 .tieu-de + .dong-phu { margin-top: -.8rem; }            /* có dòng phụ thì nằm sát tiêu đề */
 .bat-buoc { color: #b42318; font-weight: 600; }            /* trường bắt buộc (*) */
+.fw-semibold { font-weight: 600; }                         /* Bootstrap 5.1 của dự án chưa có lớp này */
 
 /* Nút: chính màu đậm, phụ viền mỏng; nút bị tắt nền xám nhạt, chữ xám vẫn đọc được */
 .btn-chinh { background: #1f2328; border-color: #1f2328; color: #fff; min-width: 110px; }

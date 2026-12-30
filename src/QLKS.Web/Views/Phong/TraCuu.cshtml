@@ -7,6 +7,7 @@
     byte? tinhTrang = ViewBag.TinhTrang as byte?;
     bool coLoi = ViewBag.CoLoi is true;
     bool daLoc = ViewBag.DaLoc is true;
+    var phongLapDuoc = ViewBag.PhongLapDuoc as HashSet<int>;   // null: không có quyền lập phiếu
 }
 
 <h1 class="tieu-de">Tra cứu phòng</h1>
@@ -72,6 +73,10 @@ else if (!coLoi && Model.Count > 0)
                     <th scope="col" class="so">Đơn giá</th>
                     <th scope="col">Ghi chú</th>
                     <th scope="col">Tình trạng</th>
+                    @if (phongLapDuoc is not null)
+                    {
+                        <th scope="col">Thao tác</th>
+                    }
                 </tr>
             </thead>
             <tbody>
@@ -94,6 +99,22 @@ else if (!coLoi && Model.Count > 0)
                                 <span class="tt-dathue">Đã thuê</span>
                             }
                         </td>
+                        @if (phongLapDuoc is not null)
+                        {
+                            if (p.TinhTrang == 0 && phongLapDuoc.Contains(p.MaPhong))
+                            {
+                                <td>
+                                    <a asp-controller="PhieuThue" asp-action="Lap" asp-route-maPhong="@p.MaPhong"
+                                       class="btn btn-sm btn-phu" aria-label="Lập phiếu thuê phòng @p.TenPhong">Lập phiếu</a>
+                                </td>
+                            }
+                            else
+                            {
+                                <td title="@(p.TinhTrang == 0 ? "Loại phòng này đã ngừng áp dụng." : "Phòng đang được thuê.")">
+                                    <button type="button" class="btn btn-sm btn-phu" disabled>Lập phiếu</button>
+                                </td>
+                            }
+                        }
                     </tr>
                 }
             </tbody>
