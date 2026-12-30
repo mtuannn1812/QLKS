@@ -91,20 +91,21 @@ public class PhieuThueDAL
         return int.TryParse(so, out var ma) && ma > 0 ? ma : 0;
     }
 
-    /// <summary>Cập nhật trạng thái nhiều phiếu thuê có điều kiện, trả số dòng đổi được (MH08).</summary>
+    /// <summary>
+    /// Cập nhật trạng thái nhiều phiếu thuê có điều kiện, trả số dòng đổi được (MH08).
+    /// Đổi từng phiếu theo khóa chính, mã nhỏ trước. Đổi cả danh sách trong một câu lệnh thì SQL Server dò qua cả phiếu
+    /// của người khác, nên hai người thanh toán cùng lúc chờ khóa của nhau và một người bị báo lỗi.
+    /// </summary>
     public int CapNhatTrangThaiNhieu(List<int> dsMa, byte tu, byte den, GiaoDich tx)
     {
-        var danhSachMa = dsMa?.Where(m => m > 0).Distinct().ToList() ?? new List<int>();
-        if (danhSachMa.Count == 0) return 0;
-
-        var danhSach = System.Text.Json.JsonSerializer.Serialize(danhSachMa);
-        return DataProvider.ExecuteNonQuery(
-            @"UPDATE dbo.PHIEUTHUE
-              SET TrangThai = @den
-              WHERE TrangThai = @tu
-                AND MaPhieuThue IN (SELECT Ma FROM OPENJSON(@danhSach) WITH (Ma int '$'))
-                AND NOT EXISTS (SELECT 1 FROM dbo.CTHOADON c WHERE c.MaPhieuThue = dbo.PHIEUTHUE.MaPhieuThue)",
-            new { tu, den, danhSach }, tx);
+        var soDong = 0;
+        foreach (var ma in (dsMa ?? new()).Where(m => m > 0).Distinct().Order())
+            soDong += DataProvider.ExecuteNonQuery("""
+                UPDATE dbo.PHIEUTHUE SET TrangThai = @den
+                WHERE MaPhieuThue = @ma AND TrangThai = @tu
+                  AND NOT EXISTS (SELECT 1 FROM dbo.CTHOADON WHERE MaPhieuThue = @ma)
+                """, new { ma, tu, den }, tx);
+        return soDong;
     }
 
     /// <summary>
@@ -120,11 +121,15 @@ public class PhieuThueDAL
         var danhSach = System.Text.Json.JsonSerializer.Serialize(danhSachMa);
         var chiDangThue = tx is null ? 1 : 0;
 
+        // Trong giao dịch, phiếu cần đọc do chính giao dịch này khóa. READPAST bỏ qua phiếu người khác đang khóa,
+        // nên hai người thanh toán cùng lúc không phải chờ nhau.
+        var boQuaPhieuBiKhoa = tx is null ? "" : "WITH (READPAST)";
+
         var bang = DataProvider.ExecuteQuery(
-            @"SELECT pt.MaPhieuThue, pt.MaPhong, p.TenPhong, p.MaLoaiPhong, lp.DonGia, pt.NgayBatDauThue,
+            $@"SELECT pt.MaPhieuThue, pt.MaPhong, p.TenPhong, p.MaLoaiPhong, lp.DonGia, pt.NgayBatDauThue,
                      COUNT(k.MaKhachLuuTru) AS SoKhach,
                      MAX(CASE WHEN lk.ApDungHeSo = 1 THEN 1 ELSE 0 END) AS CoKhachNuocNgoai
-              FROM dbo.PHIEUTHUE pt
+              FROM dbo.PHIEUTHUE pt {boQuaPhieuBiKhoa}
               JOIN dbo.PHONG p ON p.MaPhong = pt.MaPhong
               JOIN dbo.LOAIPHONG lp ON lp.MaLoaiPhong = p.MaLoaiPhong
               LEFT JOIN dbo.KHACHLUUTRU k ON k.MaPhieuThue = pt.MaPhieuThue
