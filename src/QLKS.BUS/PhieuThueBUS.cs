@@ -105,23 +105,8 @@ public class PhieuThueBUS
     {
         if (!_quyen.KiemTraQuyen("UC10.1")) return TrangPhieu.Rong;
         KiemTraKhoangNgay(tc);
-
-        List<PhieuThueDTO>? ds = null;
-        if (trang <= 1)
-        {
-            ds = _phieu.TraCuu(tc, 0, SoPhieuMoiTrang);
-            // Trang 1 chưa đầy là đã đọc hết, biết ngay tổng số. Bớt được một lần dò tên khách, việc lâu nhất của trang này.
-            if (ds.Count < SoPhieuMoiTrang) return new(ds, ds.Count, 1, 1);
-        }
-
-        var tongSo = _phieu.DemTraCuu(tc);
-        if (tongSo == 0) return TrangPhieu.Rong;
+        var (ds, tongSo) = _phieu.TraCuu(tc, Math.Max(1, trang), SoPhieuMoiTrang);
         (trang, var soTrang) = ChiaTrang(tongSo, trang);
-        if (ds is null)
-        {
-            var (boQua, soDong, tuCuoi) = ViTriDoc(tongSo, trang);
-            ds = _phieu.TraCuu(tc, boQua, soDong, tuCuoi);
-        }
         return new(ds, tongSo, trang, soTrang);
     }
 
@@ -130,18 +115,6 @@ public class PhieuThueBUS
     {
         var soTrang = Math.Max(1, (int)Math.Ceiling(tongSo / (double)SoPhieuMoiTrang));
         return (Math.Clamp(trang, 1, soTrang), soTrang);
-    }
-
-    /// <summary>
-    /// Chỗ bắt đầu đọc một trang. Trang ở nửa sau được đọc ngược từ phiếu cuối lên,
-    /// để SQL Server không phải đi qua hàng chục nghìn phiếu đứng trước nó.
-    /// </summary>
-    public static (int BoQua, int SoDong, bool TuCuoi) ViTriDoc(int tongSo, int trang)
-    {
-        var dungTruoc = (trang - 1) * SoPhieuMoiTrang;
-        var soDong = Math.Min(SoPhieuMoiTrang, tongSo - dungTruoc);
-        var dungSau = tongSo - dungTruoc - soDong;
-        return dungSau < dungTruoc ? (dungSau, soDong, true) : (dungTruoc, soDong, false);
     }
 
     public PhieuThueDTO? LayChiTiet(int ma)
