@@ -1,0 +1,115 @@
+@model QLKS.Web.Models.XemHoaDonView
+@{
+    var hd = Model.HoaDon;
+    var ks = Model.KhachSan;
+    ViewData["Title"] = "Hóa đơn " + hd.SoHoaDon;
+}
+
+<style>
+    .to-hoa-don { max-width: 800px; margin: 0 auto; padding: 2rem 2.25rem; background: #fff; border: 1px solid #d6d9de; overflow-wrap: anywhere; }
+    .to-hoa-don h2 { margin: 1.25rem 0 1rem; font-size: 1.5rem; font-weight: 700; text-align: center; }
+    .to-hoa-don dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; }
+    .to-hoa-don dt { font-weight: 400; color: #55595f; }
+    .to-hoa-don dd { margin: 0; font-weight: 600; }
+    .to-hoa-don .dong-tong { display: flex; justify-content: flex-end; gap: 2rem; margin: -1px 0 1rem; padding: .5rem; border: 1px solid #dee2e6; font-weight: 700; }
+    .to-hoa-don .cho-ky { min-height: 5rem; }
+    .to-hoa-don .so { overflow-wrap: normal; }   /* số tiền không bị ngắt giữa chừng */
+
+    /* Bản in: chỉ còn tờ hóa đơn trên khổ A4. Lề trang bằng 0 để trình duyệt không in thêm địa chỉ web và giờ in,
+       lề của tờ hóa đơn được lặp lại ở mỗi trang nhờ box-decoration-break. */
+    @@page { size: A4; margin: 0; }
+    @@media print {
+        body { display: block; min-height: 0; background: #fff; }
+        .thanh-menu, .thanh-trang-thai, main > .alert, .dau-trang-hoa-don { display: none !important; }
+        main.container { max-width: none; padding: 0 !important; }
+        .to-hoa-don { max-width: none; padding: 15mm; border: 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+        .to-hoa-don .table-responsive { overflow: visible; }
+        .to-hoa-don .table, .to-hoa-don .dong-tong { border-color: #8b8f95; }
+        .to-hoa-don tr, .to-hoa-don .cuoi-to { break-inside: avoid; }   /* tổng cộng, bằng chữ và chữ ký luôn chung một trang */
+    }
+</style>
+
+<div class="dau-trang-hoa-don d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="tieu-de mb-0 me-auto">Hóa đơn @hd.SoHoaDon</h1>
+    <button type="button" class="btn btn-chinh" onclick="window.print()">In hóa đơn</button>
+    <a asp-action="Lap" class="btn btn-phu">Lập hóa đơn khác</a>
+    <a asp-action="DanhSach" class="btn btn-phu">Danh sách hóa đơn</a>
+</div>
+
+<article class="to-hoa-don" aria-label="Hóa đơn @hd.SoHoaDon">
+    <div class="d-flex justify-content-between gap-4">
+        <div>
+            @if (!string.IsNullOrWhiteSpace(ks.Ten))
+            {
+                <div class="fw-bold">@ks.Ten</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(ks.DiaChi))
+            {
+                <div>@ks.DiaChi</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(ks.DienThoai))
+            {
+                <div>Điện thoại: @ks.DienThoai</div>
+            }
+        </div>
+        <div class="text-end text-nowrap">
+            <div>Số: <strong>@hd.SoHoaDon</strong></div>
+            <div>Ngày lập: @hd.NgayLap.ToString("dd/MM/yyyy")</div>
+        </div>
+    </div>
+
+    <h2>HÓA ĐƠN THANH TOÁN</h2>
+
+    <dl>
+        <dt>Khách hàng/Cơ quan:</dt><dd>@hd.KhachHangCoQuan</dd>
+        <dt>Địa chỉ:</dt><dd>@hd.DiaChi</dd>
+        <dt>Trị giá:</dt><dd>@hd.TriGia.ToString("N0") đồng</dd>
+    </dl>
+
+    <div class="table-responsive">
+        <table class="table table-bordered bang-du-lieu mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="cot-stt">STT</th>
+                    <th scope="col">Phòng</th>
+                    <th scope="col" class="so">Số ngày thuê</th>
+                    <th scope="col" class="so">Đơn giá</th>
+                    <th scope="col" class="so">Phụ thu</th>
+                    <th scope="col" class="so">Hệ số</th>
+                    <th scope="col" class="so">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < hd.ChiTiet.Count; i++)
+                {
+                    var ct = hd.ChiTiet[i];
+                    <tr>
+                        <td class="cot-stt">@(i + 1)</td>
+                        <td>@ct.TenPhong</td>
+                        <td class="so">@ct.SoNgayThue</td>
+                        <td class="so">@ct.DonGia.ToString("N0") đồng</td>
+                        <td class="so">@ct.TyLePhuThu.ToString("P2")</td>
+                        <td class="so">@ct.HeSoKhachNuocNgoai.ToString("0.0")</td>
+                        <td class="so">@ct.ThanhTien.ToString("N0") đồng</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="cuoi-to">
+        <div class="dong-tong"><span>Tổng cộng</span> <span>@hd.TriGia.ToString("N0") đồng</span></div>
+        <p>Bằng chữ: @(Model.TienBangChu).</p>
+        <div class="row text-center mt-4">
+            <div class="col-6">
+                <div>Khách hàng</div>
+                <div class="small text-muted">(ký, ghi rõ họ tên)</div>
+            </div>
+            <div class="col-6">
+                <div>Người lập</div>
+                <div class="cho-ky small text-muted">(ký, ghi rõ họ tên)</div>
+                <div class="fw-bold">@hd.TenNguoiLap</div>
+            </div>
+        </div>
+    </div>
+</article>

@@ -6,6 +6,21 @@ namespace QLKS.DAL;
 /// <summary>Bảng HOADON, CTHOADON. Them/ThemChiTiet: Trần Đăng Quân (MH08). TongHopDoanhThu: Đặng Quang Vinh (MH09).</summary>
 public class HoaDonDAL
 {
+    private const string TruyVanHoaDon = """
+        SELECT hd.MaHoaDon, hd.KhachHangCoQuan, hd.DiaChi, hd.NgayLap, hd.TriGia, hd.MaNguoiLap, tk.HoTen AS TenNguoiLap
+        FROM dbo.HOADON hd
+        JOIN dbo.TAIKHOAN tk ON tk.MaTaiKhoan = hd.MaNguoiLap
+        """;
+
+    // Vietnamese_CI_AS coi Th, Tr, Ng... là một chữ nên gõ "Nguyễn Văn T" không ra "Nguyễn Văn Thành".
+    // Latin1_General_100_CI_AI tìm được từng chữ cái và cả khi gõ không dấu.
+    private const string DieuKienTraCuu = """
+        WHERE (@maHoaDon IS NULL OR hd.MaHoaDon = @maHoaDon)
+          AND (@khachHang IS NULL OR CHARINDEX(@khachHang, hd.KhachHangCoQuan COLLATE Latin1_General_100_CI_AI) > 0)
+          AND (@tuNgay IS NULL OR hd.NgayLap >= @tuNgay)
+          AND (@truocNgay IS NULL OR hd.NgayLap < @truocNgay)
+        """;
+
     public int Them(HoaDonDTO hd, GiaoDich tx)
     {
         var ma = DataProvider.ExecuteScalar(
@@ -38,6 +53,86 @@ public class HoaDonDAL
                 heSoKhachNuocNgoai = ct.HeSoKhachNuocNgoai,
                 thanhTien = ct.ThanhTien,
             }, tx);
+
+    /// <summary>Đọc lại một hóa đơn kèm các dòng chi tiết, đúng số liệu đã lưu lúc thanh toán (MH17, XN02).</summary>
+    public HoaDonDTO? LayTheoMa(int maHoaDon)
+    {
+        var hd = DataProvider.ExecuteQuery(TruyVanHoaDon + " WHERE hd.MaHoaDon = @maHoaDon", new { maHoaDon })
+            .Rows.Cast<DataRow>().Select(DocHoaDon).SingleOrDefault();
+        if (hd is null) return null;
+
+        hd.ChiTiet = DataProvider.ExecuteQuery(
+            @"SELECT ct.MaPhieuThue, pt.MaPhong, p.TenPhong, ct.MaLoaiPhong, pt.NgayBatDauThue, ct.SoNgayThue, ct.SoKhach,
+                     ct.DonGia, ct.TyLePhuThu, ct.HeSoKhachNuocNgoai, ct.ThanhTien
+              FROM dbo.CTHOADON ct
+              JOIN dbo.PHIEUTHUE pt ON pt.MaPhieuThue = ct.MaPhieuThue
+              JOIN dbo.PHONG p ON p.MaPhong = pt.MaPhong
+              WHERE ct.MaHoaDon = @maHoaDon
+              ORDER BY ct.MaCTHoaDon",
+            new { maHoaDon }).Rows.Cast<DataRow>().Select(r => new CTHoaDonDTO
+            {
+                MaPhieuThue = r.Lay<int>("MaPhieuThue"),
+                MaPhong = r.Lay<int>("MaPhong"),
+                TenPhong = r.Lay<string>("TenPhong"),
+                MaLoaiPhong = r.Lay<int>("MaLoaiPhong"),
+                NgayBatDauThue = r.Lay<DateTime>("NgayBatDauThue"),
+                SoNgayThue = r.Lay<int>("SoNgayThue"),
+                SoKhach = r.Lay<int>("SoKhach"),
+                DonGia = r.Lay<decimal>("DonGia"),
+                TyLePhuThu = r.Lay<decimal>("TyLePhuThu"),
+                HeSoKhachNuocNgoai = r.Lay<decimal>("HeSoKhachNuocNgoai"),
+                ThanhTien = r.Lay<decimal>("ThanhTien"),
+            }).ToList();
+        return hd;
+    }
+
+    /// <summary>Hóa đơn đã thanh toán phiếu thuê này, không kèm dòng chi tiết (MH06).</summary>
+    public HoaDonDTO? LayTheoPhieu(int maPhieuThue)
+        => DataProvider.ExecuteQuery(
+            TruyVanHoaDon + " WHERE hd.MaHoaDon = (SELECT MaHoaDon FROM dbo.CTHOADON WHERE MaPhieuThue = @maPhieuThue)",
+            new { maPhieuThue }).Rows.Cast<DataRow>().Select(DocHoaDon).SingleOrDefault();
+
+    /// <summary>Số hóa đơn khớp tiêu chí, dùng để chia trang (MH16).</summary>
+    public int DemTraCuu(TieuChiHoaDonDTO tc)
+        => Convert.ToInt32(DataProvider.ExecuteScalar("SELECT COUNT(*) FROM dbo.HOADON hd " + DieuKienTraCuu, ThamSoTraCuu(tc)));
+
+    /// <summary>
+    /// Các hóa đơn khớp tiêu chí, mới nhất trước: bỏ qua boQua dòng đầu rồi lấy soDong dòng (MH16).
+    /// Lấy mã hóa đơn của một trang trước, sau đó mới đọc đủ cột của trang đó, nên với 100.000 hóa đơn
+    /// trang cuối vẫn nhanh như trang đầu. Dòng OPTION cho SQL Server chọn cách đọc theo đúng tiêu chí đang nhập.
+    /// </summary>
+    public List<HoaDonDTO> TraCuu(TieuChiHoaDonDTO tc, int boQua, int soDong)
+        => DataProvider.ExecuteQuery($"""
+            {TruyVanHoaDon}
+            WHERE hd.MaHoaDon IN (
+                SELECT hd.MaHoaDon FROM dbo.HOADON hd
+                {DieuKienTraCuu}
+                ORDER BY hd.NgayLap DESC, hd.MaHoaDon DESC
+                OFFSET @boQua ROWS FETCH NEXT @soDong ROWS ONLY)
+            ORDER BY hd.NgayLap DESC, hd.MaHoaDon DESC
+            OPTION (RECOMPILE, USE HINT ('DISABLE_OPTIMIZER_ROWGOAL'))
+            """, ThamSoTraCuu(tc, boQua, soDong)).Rows.Cast<DataRow>().Select(DocHoaDon).ToList();
+
+    private static object ThamSoTraCuu(TieuChiHoaDonDTO tc, int boQua = 0, int soDong = 0) => new
+    {
+        maHoaDon = tc.MaHoaDon,
+        khachHang = string.IsNullOrWhiteSpace(tc.KhachHang) ? null : tc.KhachHang.Trim(),
+        tuNgay = tc.TuNgay?.Date,
+        truocNgay = tc.DenNgay?.Date.AddDays(1),   // NgayLap có cả giờ nên lấy hết ngày cuối
+        boQua,
+        soDong,
+    };
+
+    private static HoaDonDTO DocHoaDon(DataRow r) => new()
+    {
+        MaHoaDon = r.Lay<int>("MaHoaDon"),
+        KhachHangCoQuan = r.Lay<string>("KhachHangCoQuan"),
+        DiaChi = r.Lay<string>("DiaChi"),
+        NgayLap = r.Lay<DateTime>("NgayLap"),
+        TriGia = r.Lay<decimal>("TriGia"),
+        MaNguoiLap = r.Lay<int>("MaNguoiLap"),
+        TenNguoiLap = r.Lay<string>("TenNguoiLap"),
+    };
 
     /// <summary>Lấy danh sách phiếu thuê đang thuê (TrangThai = 1) chưa lập hóa đơn kèm danh sách khách (MH08).</summary>
     public List<PhieuThueDTO> LayPhieuDangThue()

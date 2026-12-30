@@ -24,6 +24,8 @@ public sealed class DanhSachPhieuView
     public List<PhongDTO> Phong { get; init; } = new();
     public List<PhieuThueDTO> KetQua { get; init; } = new();
     public PhieuThueDTO? ChiTiet { get; init; }
+    /// <summary>Hóa đơn của phiếu đang xem, null khi phiếu chưa thanh toán.</summary>
+    public HoaDonDTO? HoaDon { get; init; }
     public List<LichSuPhieu> LichSu { get; init; } = new();
     public bool DaTraCuu { get; init; }
     public bool DuocSua { get; init; }

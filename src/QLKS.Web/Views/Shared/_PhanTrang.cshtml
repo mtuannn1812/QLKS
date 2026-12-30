@@ -1,0 +1,40 @@
+@model QLKS.Web.Models.PhanTrangView
+@* Thanh chuyển trang dùng chung cho các danh sách dài. Chỉ hiện khi có từ hai trang. *@
+@if (Model.SoTrang > 1)
+{
+    <nav aria-label="Chuyển trang">
+        <ul class="pagination flex-wrap mb-0">
+            @if (Model.Trang > 1)
+            {
+                <li class="page-item"><a class="page-link text-dark" href="@Model.DuongDan(Model.Trang - 1)" rel="prev">Trang trước</a></li>
+            }
+            else
+            {
+                <li class="page-item disabled"><span class="page-link">Trang trước</span></li>
+            }
+            @foreach (int t in Model.CacSoTrang())
+            {
+                if (t == 0)
+                {
+                    <li class="page-item disabled" aria-hidden="true"><span class="page-link">…</span></li>
+                }
+                else if (t == Model.Trang)
+                {
+                    <li class="page-item active"><a class="page-link bg-dark border-dark" href="@Model.DuongDan(t)" aria-current="page" aria-label="Trang @t.ToString("N0"), đang xem">@t.ToString("N0")</a></li>
+                }
+                else
+                {
+                    <li class="page-item"><a class="page-link text-dark" href="@Model.DuongDan(t)" aria-label="Trang @t.ToString("N0")">@t.ToString("N0")</a></li>
+                }
+            }
+            @if (Model.Trang < Model.SoTrang)
+            {
+                <li class="page-item"><a class="page-link text-dark" href="@Model.DuongDan(Model.Trang + 1)" rel="next">Trang sau</a></li>
+            }
+            else
+            {
+                <li class="page-item disabled"><span class="page-link">Trang sau</span></li>
+            }
+        </ul>
+    </nav>
+}

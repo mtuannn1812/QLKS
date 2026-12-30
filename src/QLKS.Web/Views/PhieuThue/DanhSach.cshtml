@@ -177,6 +177,10 @@ else if (Model.KetQua.Count > 0)
                 {
                     <a asp-controller="HoaDon" asp-action="Lap" asp-route-maPhieu="@p.MaPhieuThue" class="btn btn-phu">Thanh toán</a>
                 }
+                else if (Model.HoaDon is not null)
+                {
+                    <a asp-controller="HoaDon" asp-action="Xem" asp-route-id="@Model.HoaDon.MaHoaDon" class="btn btn-chinh">Xem hóa đơn @Model.HoaDon.SoHoaDon</a>
+                }
                 else
                 {
                     <button type="button" class="btn btn-phu" disabled>Thanh toán</button>
