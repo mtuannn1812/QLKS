@@ -61,12 +61,14 @@ public class TaiKhoanDAL
         var tenLoc = string.IsNullOrWhiteSpace(ten) ? null : ten.Trim();
         var hoTenLoc = string.IsNullOrWhiteSpace(hoTen) ? null : hoTen.Trim();
 
+        // Vietnamese_CI_AS coi Th, Tr, Ng... là một chữ nên gõ "Quản lý t" không ra "Quản lý thử".
+        // Latin1_General_100_CI_AI tìm được từng chữ cái và cả khi gõ không dấu.
         var bang = DataProvider.ExecuteQuery(
             $@"SELECT {CotDoc}
                FROM TAIKHOAN t
                JOIN VAITRO v ON v.MaVaiTro = t.MaVaiTro
-               WHERE (@ten IS NULL OR t.TenDangNhap LIKE '%' + @ten + '%')
-                 AND (@hoTen IS NULL OR t.HoTen LIKE '%' + @hoTen + '%')
+               WHERE (@ten IS NULL OR CHARINDEX(@ten, t.TenDangNhap COLLATE Latin1_General_100_CI_AI) > 0)
+                 AND (@hoTen IS NULL OR CHARINDEX(@hoTen, t.HoTen COLLATE Latin1_General_100_CI_AI) > 0)
                  AND (@maVaiTro IS NULL OR t.MaVaiTro = @maVaiTro)
                  AND (@trangThai IS NULL OR t.TrangThai = @trangThai)
                ORDER BY t.MaTaiKhoan",
